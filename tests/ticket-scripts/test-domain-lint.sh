@@ -240,6 +240,101 @@ expect "coverage absent" 4 "N/A"
 run_lint --coverage "$WORK/empty.md" "$WORK/tests1"
 expect "coverage empty" 3 "UNKNOWN"
 
+# --- fix round 1 ---------------------------------------------------------
+
+# 22. coverage boundary: a dir holding ONLY @RULE-12 must leave RULE-1 untested.
+# (Case 18 cannot prove this: RULE-1 is covered there by its own @RULE-1.)
+f="$(fx covb.md <<'EOF2'
+status: approved — 2026-11-29
+
+- **RULE-1** A. [owner]
+- **RULE-12** B. [owner]
+EOF2
+)"
+mkdir -p "$WORK/tests2"
+printf '# covers @RULE-12\n' > "$WORK/tests2/only12.sh"
+run_lint --coverage "$f" "$WORK/tests2"
+expect "coverage boundary: only @RULE-12" 0 "rule-coverage: 1/2 — untested: RULE-1"
+
+# 23. a DOMAIN.md named x=y is read, not taken for an awk assignment. The path must
+# be RELATIVE: only a bare "x=y" looks like an assignment, an absolute path does not.
+mkdir -p "$WORK/eq"
+printf '%s' "$APPROVED_BODY" > "$WORK/eq/x=y"
+set +e
+# stdin is /dev/null so a regression (awk reading "x=y" as an assignment, then stdin)
+# yields an empty parse and FAILS here, instead of hanging the suite on the terminal.
+OUT="$(cd "$WORK/eq" && "$LINT" "x=y" </dev/null 2>&1)"
+RC=$?
+set -e
+expect "file named x=y" 0 "OK — 3 rule(s)"
+
+# 24. impossible status dates
+f="$(fx badmonth.md <<'EOF2'
+status: approved — 2026-99-99
+
+- **RULE-1** A. [owner]
+EOF2
+)"
+run_lint "$f"
+expect "status date 2026-99-99" 1 "calendar date"
+f="$(fx badday.md <<'EOF2'
+status: approved — 2026-12-00
+
+- **RULE-1** A. [owner]
+EOF2
+)"
+run_lint "$f"
+expect "status date 2026-12-00" 1 "calendar date"
+
+# 25. empty [project:] / [owner:] text
+f="$(fx emptyproj.md <<'EOF2'
+status: draft
+
+- **RULE-8** A. [project:]
+EOF2
+)"
+run_lint "$f"
+expect "[project:] with no path" 1 "RULE-8"
+f="$(fx emptyown.md <<'EOF2'
+status: draft
+
+- **RULE-9** A. [owner:   ]
+EOF2
+)"
+run_lint "$f"
+expect "[owner:] with blank note" 1 "RULE-9"
+
+# 26. --coverage on an invalid file (two status lines) is BLOCKING, never 0
+f="$(fx covbad.md <<'EOF2'
+status: approved — 2026-11-29
+status: draft
+
+- **RULE-1** A. [owner]
+EOF2
+)"
+run_lint --coverage "$f" "$WORK/tests1"
+expect "coverage on two-status file" 1 "domain-lint: BLOCKING"
+
+# 27. UTF-8 BOM before status
+printf '\357\273\277%s' "$APPROVED_BODY" > "$WORK/bom.md"
+run_lint "$WORK/bom.md"
+expect "UTF-8 BOM before status" 0 "domain-lint: OK — 3 rule(s), status approved — 2026-11-29"
+
+# 28. unclosed fence
+# Written with printf: an unbalanced backtick run inside $(... <<heredoc) breaks
+# bash 3.2's parser.
+f="$WORK/unclosed.md"
+printf 'status: draft\n\n- **RULE-1** A. [owner]\n\n%s\n- **RULE-2** hidden forever. [owner]\n' '```text' > "$f"
+run_lint "$f"
+expect "unclosed fence" 1 "unclosed code fence"
+
+# 29. --coverage argument errors
+f="$WORK/approved.md"
+run_lint --coverage "$f"
+expect "coverage with no tests dir" 3 "UNKNOWN"
+run_lint --coverage "$f" "$WORK/no-such-tests-dir"
+expect "coverage with missing tests dir" 3 "UNKNOWN"
+
 # 21. --self-test
 run_lint --self-test
 expect "--self-test" 0 "PASS"

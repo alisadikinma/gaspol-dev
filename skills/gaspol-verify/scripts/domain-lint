@@ -20,7 +20,10 @@
 #     exit 4  domain-lint: N/A — no DOMAIN.md at <path>          (never a pass)
 #   domain-lint --coverage <DOMAIN.md> <tests-dir>...
 #     exit 0  rule-coverage: <n>/<m> — untested: RULE-3, FLOW-2  (informational, never BLOCKING)
-#     exit 3 / exit 4 as above for the DOMAIN.md argument
+#     exit 1  domain-lint: BLOCKING — <problem>                  (the DOMAIN.md itself fails the lint above:
+#                                                                 no coverage figure is printed for an invalid file)
+#     exit 3 / exit 4 as above for the DOMAIN.md argument; exit 3 also for a missing or
+#             non-directory <tests-dir> and for no <tests-dir> at all
 #
 # Rules checked:
 #   - exactly one status line "status: draft" or "status: approved — YYYY-MM-DD"
@@ -38,8 +41,12 @@
 #   - --coverage: a rule counts as tested when "@<ID>" followed by a non-digit or the
 #     end of a line appears in any file under the given directories, so @RULE-1 does
 #     not match @RULE-12. Only an approved file counts toward coverage; a draft
-#     prints "rule-coverage: n/a — status draft". Coverage ignores lint problems: it
-#     reports on the rules it can parse.
+#     prints "rule-coverage: n/a — status draft". A DOMAIN.md that fails the lint
+#     (two status lines, a bad label, ...) is reported as BLOCKING with exit 1, never
+#     as coverage and never as exit 0.
+#   - the status date is range-checked (month 01-12, day 01-31); [project: ...] and
+#     [owner: ...] need non-blank text (bare [owner] is the form with none); a UTF-8
+#     BOM on line 1 is ignored.
 #
 # Exit 4 is "not applicable", never a pass: a project with no DOMAIN.md has said
 # nothing about its rules, which is different from having said them correctly.
@@ -54,6 +61,9 @@
 set -euo pipefail
 
 report() { echo "domain-lint: $*"; }
+
+# UTF-8 byte order mark. An editor-added BOM on line 1 would otherwise hide "status:".
+BOM="$(printf '\357\273\277')"
 
 # The fence rule, copied from task-brief's FENCE_FN. fence_step takes a line with any
 # trailing CR already removed and its line number; it sets the globals fc (open fence
@@ -83,6 +93,7 @@ PARSE_AWK='
 BEGIN { fc = ""; nstatus = 0 }
 {
     line = $0
+    if (NR == 1 && index(line, bom) == 1) line = substr(line, length(bom) + 1)
     sub(/\r$/, "", line)
     fence_step(line, NR)
     if (delim || fc != "") next
@@ -91,6 +102,11 @@ BEGIN { fc = ""; nstatus = 0 }
         if (line == "status: draft") { st = "draft"; sd = "" }
         else if (line ~ /^status: approved (—|-) [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) {
             st = "approved"; sd = substr(line, length(line) - 9)
+            mo = substr(sd, 6, 2) + 0; dd = substr(sd, 9, 2) + 0
+            if (mo < 1 || mo > 12 || dd < 1 || dd > 31) {
+                st = "invalid"; sd = ""
+                printf "P\tline %d: status date is not a calendar date (month 01-12, day 01-31)\n", NR
+            }
         } else {
             st = "invalid"; sd = ""
             printf "P\tline %d: malformed status line (want \"status: draft\" or \"status: approved — YYYY-MM-DD\")\n", NR
@@ -117,6 +133,22 @@ BEGIN { fc = ""; nstatus = 0 }
     total = n_ind + n_proj + n_own + n_ownn
     if (total == 0) printf "P\t%s: no source label (want exactly one of [industry: <url>], [project: <path>], [owner], [owner: <note>])\n", id
     else if (total > 1) printf "P\t%s: %d source labels, want exactly one\n", id, total
+    if (n_proj >= 1) {
+        i = index(line, "[project:")
+        body = substr(line, i + 9)
+        j = index(body, "]")
+        txt = (j == 0) ? "" : substr(body, 1, j - 1)
+        gsub(/^[ \t]+|[ \t]+$/, "", txt)
+        if (txt == "") printf "P\t%s: [project: ...] needs a path\n", id
+    }
+    if (n_ownn >= 1) {
+        i = index(line, "[owner:")
+        body = substr(line, i + 7)
+        j = index(body, "]")
+        txt = (j == 0) ? "" : substr(body, 1, j - 1)
+        gsub(/^[ \t]+|[ \t]+$/, "", txt)
+        if (txt == "") printf "P\t%s: [owner: ...] needs a note (bare [owner] is the form with none)\n", id
+    }
     if (n_ind >= 1) {
         i = index(line, "[industry:")
         body = substr(line, i + 10)
@@ -157,27 +189,39 @@ parse_file() {
         report "UNKNOWN — $p_pf is empty"
         return 3
     fi
-    if ! PARSED="$(awk "$FENCE_FN$PARSE_AWK" "$p_pf")"; then
+    # The file goes in on stdin: as an awk operand a path such as "x=y" would be
+    # taken for a variable assignment and the file never read.
+    if ! PARSED="$(awk -v bom="$BOM" "$FENCE_FN$PARSE_AWK" < "$p_pf")"; then
         report "UNKNOWN — could not parse $p_pf"
         return 3
     fi
     return 0
 }
 
-lint() {
-    parse_file "$1" || return $?
+# collect_problems — fills problems and n_rules from PARSED.
+collect_problems() {
     problems="$(printf '%s\n' "$PARSED" | grep -E '^P'"$(printf '\t')" | cut -f2- || true)"
     n_rules="$(printf '%s\n' "$PARSED" | grep -cE '^R'"$(printf '\t')" || true)"
     if [ "$n_rules" -eq 0 ]; then
         problems="${problems:+$problems
 }no rules found (want lines starting \"- **RULE-<n>**\" or \"- **FLOW-<n>**\")"
     fi
-    if [ -n "$problems" ]; then
-        while IFS= read -r pl; do
-            report "BLOCKING — $pl"
-        done <<PROBLEMS
+}
+
+# print_problems — one BLOCKING line per problem.
+print_problems() {
+    while IFS= read -r pl; do
+        report "BLOCKING — $pl"
+    done <<PROBLEMS
 $problems
 PROBLEMS
+}
+
+lint() {
+    parse_file "$1" || return $?
+    collect_problems
+    if [ -n "$problems" ]; then
+        print_problems
         return 1
     fi
     status_rec="$(printf '%s\n' "$PARSED" | grep -E '^S'"$(printf '\t')" | head -1 || true)"
@@ -204,14 +248,16 @@ coverage() {
             return 3
         fi
     done
+    # An invalid DOMAIN.md never yields a coverage number, and never exit 0.
+    collect_problems
+    if [ -n "$problems" ]; then
+        print_problems
+        return 1
+    fi
     status_rec="$(printf '%s\n' "$PARSED" | grep -E '^S'"$(printf '\t')" | head -1 || true)"
     st_kind="$(printf '%s' "$status_rec" | cut -f2)"
     if [ "$st_kind" = "draft" ]; then
         echo "rule-coverage: n/a — status draft"
-        return 0
-    fi
-    if [ "$st_kind" != "approved" ]; then
-        echo "rule-coverage: n/a — no valid status line, only an approved DOMAIN.md counts"
         return 0
     fi
     ids="$(printf '%s\n' "$PARSED" | grep -E '^R'"$(printf '\t')" | cut -f2 || true)"
