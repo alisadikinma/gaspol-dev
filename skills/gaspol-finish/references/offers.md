@@ -136,3 +136,8 @@ In IDS-8 each of
 the then-six found a real defect, including a skill that had silently stopped loading and a first
 capture that aborted on any fresh machine — a chain that feels slow argues for scoping its
 re-runs, not for dropping a gate that audits the diff.
+
+## What Step 2 gives up (moved from SKILL.md, IDS-25)
+
+A deferred (`[Nanti]`) ticket has no `plan-verifier` pass until Step 2 runs, because
+`gaspol-execute` and `gaspol-auto` no longer run one (IDS-21).
