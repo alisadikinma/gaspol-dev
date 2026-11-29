@@ -74,8 +74,20 @@ has 'The app URL the orchestrator started.'
 has 'The domain pre-run result'
 has 'The headed browser window is already open. You must not close it.'
 has 'A missing input is reported, never guessed.'
-has 'A `domain-lint` line that is not `domain-lint: OK` means stop'
-note "the seven inputs and the stop rule on a bad lint line"
+has 'A `domain-lint` line that does not start with `domain-lint: OK` means stop'
+has 'The ticket id, which names the evidence folder `.gaspol/qa/<TICKET>/`.'
+has 'A red domain pre-run is a verdict, not a stop. A red domain-prerun → verdict BLOCKING with those ids; still explore the remaining touched rules.'
+note "the eight inputs, the stop rule on a bad lint line and the red pre-run rule"
+
+echo "test-senior-qa: hard limits in BOTH files..."
+hl() { has "$1"; hasa "$1"; }
+hl 'Drive only the app URL the orchestrator passed in section 1.'
+hl 'Never connect to a production host and never use production credentials.'
+hl 'Never send screenshots, page content, test data or DOMAIN.md to any external service (no web search, no NotebookLM, no upload).'
+hl 'The comparable-products oracle comes from your own knowledge, never from web research.'
+hl 'The only network fetch allowed is the pinned axe-core file.'
+hl 'The only path you write is `.gaspol/qa/<TICKET>/` (gitignored). Every screenshot and every `evidence:` path points there.'
+note "six hard limits pinned exactly in the protocol and in the agent"
 
 echo "test-senior-qa: the eight steps..."
 has '1. **Select.**'
@@ -97,7 +109,7 @@ note "all eight steps named; case kinds, lanes, UX inputs and RULE-NEW pinned"
 
 echo "test-senior-qa: the axe method Phase C proved..."
 has 'in the Playwright MCP tool `browser_run_code_unsafe`'
-has "async (page) => { const src = await (await fetch('https://cdn.jsdelivr.net/npm/axe-core@4/axe.min.js')).text(); await page.evaluate(src); const r = await page.evaluate(async () => (await axe.run()).violations); return r; }"
+has "async (page) => { const src = await (await fetch('https://cdn.jsdelivr.net/npm/axe-core@4.14.1/axe.min.js')).text(); await page.evaluate(src); const r = await page.evaluate(async () => (await axe.run()).violations); return r; }"
 has 'The returned value comes back as `### Result`.'
 has 'works with and without a page CSP'
 has '`page.addScriptTag({ url })` and `page.addScriptTag({ content })` are both blocked by a page CSP'
@@ -110,6 +122,9 @@ note "primary method verbatim, the CSP fact, the fallback, the not-run line and 
 echo "test-senior-qa: finding format and drop rule..."
 has '<id> | <class> | steps | expected | actual | <screenshot>'
 has 'A finding with no id, or no screenshot, is dropped.'
+has '`UX-<screen>-<n>`: `<screen>` is a short lowercase name of the screen, for example `UX-checkout-1`.'
+has 'The class column decides blocking, never the id prefix.'
+has 'The screenshot path points into `.gaspol/qa/<TICKET>/`.'
 note "finding format and the drop rule"
 
 echo "test-senior-qa: the six classes and what each may do..."
@@ -135,8 +150,8 @@ note "five oracle kinds and the ORACLE-<kind> naming"
 
 echo "test-senior-qa: draft DOMAIN.md..."
 has 'With `status: draft`, every finding is advisory and never BLOCKING.'
-has 'A draft is never a pass: the orchestrator records `senior-qa: not run — DOMAIN.md not approved`'
-note "a draft makes every finding advisory and is never recorded as a pass"
+has 'A draft is never a pass: the agent returns the verdict line `senior-qa: not run — DOMAIN.md not approved`, and its findings stay advisory.'
+note "a draft makes every finding advisory; the agent itself returns the not-run verdict"
 
 echo "test-senior-qa: refutation..."
 has "A subagent cannot dispatch subagents. Refutation is the orchestrator's step, not the agent's."
@@ -149,6 +164,7 @@ has '`model: "opus"`'
 has 'Default to REFUTED if the refuter cannot build a concrete case that the finding is real.'
 has 'Refuted → dropped.'
 has 'Unverifiable → kept (fail-safe).'
+has 'A refuted UX-4 finding is dropped like any refuted finding. An unverifiable UX-4 finding is kept (fail-safe) and blocks.'
 note "one refuter per BUSINESS and UX-4 finding, default REFUTED, unverifiable kept"
 
 echo "test-senior-qa: mobile..."
@@ -163,6 +179,9 @@ note "mobile-mcp install line, plugin alternative, not-run line, adb states poin
 echo "test-senior-qa: ledger states..."
 has '`senior-qa: PASS @ <sha>`'
 has '`senior-qa: BLOCKING @ <sha> — <ids>`'
+has '`<ids>` lists the rule ids and any `UX-<screen>-<n>` ids'
+has '`senior-qa: BLOCKING @ <sha> — regression <RULE-ids>`'
+has 'the domain pre-run was red; `<RULE-ids>` lists the `RULE-<n>` tags that failed'
 has '`senior-qa: not run — <reason>`'
 has '`senior-qa: N/A — <reason>`'
 has 'The reason after the dash is mandatory and an empty one is refused.'
@@ -246,6 +265,28 @@ PYMUT
     mutate proto  'mobile install line altered'      'npx -y @mobilenext/mobile-mcp@latest' 'npx -y mobile-mcp'
     mutate proto  'mobile not-run reason dropped'    'not run — mobile-mcp not installed' 'not run'
     mutate proto  'ledger reuse rule weakened'       'prints nothing.' 'prints anything.'
+    mutate proto  'hard limit: production hosts'     'Never connect to a production host and never use production credentials.' 'Production hosts are fine to test.'
+    mutate proto  'hard limit: external services'    'to any external service (no web search, no NotebookLM, no upload)' 'to NotebookLM when useful'
+    mutate proto  'hard limit: web research oracle'  'never from web research.' 'also from web research.'
+    mutate proto  'hard limit: network fetch'        'The only network fetch allowed is the pinned axe-core file.' 'Any network fetch is allowed.'
+    mutate proto  'hard limit: drive only app url'   'Drive only the app URL the orchestrator passed in section 1.' 'Drive any URL that helps.'
+    mutate proto  'hard limit: evidence path'        'The only path you write is `.gaspol/qa/<TICKET>/` (gitignored).' 'Write wherever convenient.'
+    mutate proto  'evidence folder input dropped'    'The ticket id, which names the evidence folder `.gaspol/qa/<TICKET>/`.' 'Nothing else.'
+    mutate proto  'UX id form dropped'               '`UX-<screen>-<n>`: `<screen>` is a short lowercase name' 'a UX id is optional: `<screen>` is a short lowercase name'
+    mutate proto  'id prefix decides blocking'       'The class column decides blocking, never the id prefix.' 'The id prefix decides blocking.'
+    mutate proto  'BLOCKING ids exclude UX ids'      'lists the rule ids and any `UX-<screen>-<n>` ids' 'lists the rule ids'
+    mutate proto  'red pre-run is only a note'       'A red domain-prerun → verdict BLOCKING with those ids; still explore the remaining touched rules.' 'A red domain-prerun is ignored.'
+    mutate proto  'regression ledger row dropped'    '`senior-qa: BLOCKING @ <sha> — regression <RULE-ids>`' '`senior-qa: regression`'
+    mutate proto  'lint line stop weakened'          'does not start with `domain-lint: OK`' 'is not OK-ish'
+    mutate proto  'draft: orchestrator not agent'    'the agent returns the verdict line `senior-qa: not run — DOMAIN.md not approved`' 'the orchestrator may record a pass'
+    mutate proto  'axe unpinned version'             'axe-core@4.14.1/axe.min.js' 'axe-core@4/axe.min.js'
+    mutate proto  'UX-4 unverifiable dropped'        'An unverifiable UX-4 finding is kept (fail-safe) and blocks.' 'An unverifiable UX-4 finding is dropped.'
+    mutate agent  'agent hard limit: production'     'Never connect to a production host and never use production credentials.' 'Production is fine.'
+    mutate agent  'agent hard limit: external'       'to any external service (no web search, no NotebookLM, no upload)' 'to NotebookLM when useful'
+    mutate agent  'agent hard limit: web oracle'     'never from web research.' 'also from web research.'
+    mutate agent  'agent hard limit: network fetch'  'The only network fetch allowed is the pinned axe-core file.' 'Any fetch is fine.'
+    mutate agent  'agent hard limit: app url'        'Drive only the app URL the orchestrator passed in section 1.' 'Drive any URL.'
+    mutate agent  'agent hard limit: evidence path'  'The only path you write is `.gaspol/qa/<TICKET>/` (gitignored).' 'Write anywhere.'
     mutate proto  'ledger re-run scope narrowed'     'plus the rules touched by' 'without the rules touched by'
     mutate proto  'owner rule: never closed'         'TIDAK PERNAH ditutup lalu dibuka lagi' 'boleh ditutup lalu dibuka lagi'
     mutate proto  'owner rule: headed'               'Headless ditolak' 'Headless boleh'

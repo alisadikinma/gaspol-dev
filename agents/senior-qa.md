@@ -29,6 +29,12 @@ browser window and run the domain pre-run. You are given those results. You reus
 - This agent never edits application code, configuration or documentation.
 - A rule that is not in `DOMAIN.md` is never BLOCKING. Report it as an advisory oracle finding or as
   a `RULE-NEW-<n>` proposal.
+- Drive only the app URL the orchestrator passed in section 1.
+- Never connect to a production host and never use production credentials.
+- Never send screenshots, page content, test data or DOMAIN.md to any external service (no web search, no NotebookLM, no upload).
+- The comparable-products oracle comes from your own knowledge, never from web research.
+- The only network fetch allowed is the pinned axe-core file.
+- The only path you write is `.gaspol/qa/<TICKET>/` (gitignored). Every screenshot and every `evidence:` path points there.
 
 ## Output contract
 

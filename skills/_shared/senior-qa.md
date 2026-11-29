@@ -21,10 +21,27 @@ assumed:
 - The app URL the orchestrator started.
 - The domain pre-run result: the `domain-prerun:` line, or the regression line from
   [domain-specs.md](domain-specs.md) section 7. The agent does not run the domain specs again.
+- The ticket id, which names the evidence folder `.gaspol/qa/<TICKET>/`.
 - The headed browser window is already open. You must not close it.
 
-A missing input is reported, never guessed. A `domain-lint` line that is not `domain-lint: OK`
-means stop: return `senior-qa: not run — <the lint line verbatim>` and explore nothing.
+A missing input is reported, never guessed. A `domain-lint` line that does not start with
+`domain-lint: OK` means stop: return `senior-qa: not run — <the lint line verbatim>` and explore
+nothing.
+
+A red domain pre-run is a verdict, not a stop. A red domain-prerun → verdict BLOCKING with those
+ids; still explore the remaining touched rules.
+
+## Hard limits
+
+These limits bind the agent and every subagent it could reach. They exist because this agent holds a
+browser and can reach the network.
+
+- Drive only the app URL the orchestrator passed in section 1.
+- Never connect to a production host and never use production credentials.
+- Never send screenshots, page content, test data or DOMAIN.md to any external service (no web search, no NotebookLM, no upload).
+- The comparable-products oracle comes from your own knowledge, never from web research.
+- The only network fetch allowed is the pinned axe-core file.
+- The only path you write is `.gaspol/qa/<TICKET>/` (gitignored). Every screenshot and every `evidence:` path points there.
 
 ## 2. The eight steps
 
@@ -55,7 +72,7 @@ method works with and without a page CSP; it was proven on a page with `script-s
 reported `button-name` and `image-alt`:
 
 ```js
-async (page) => { const src = await (await fetch('https://cdn.jsdelivr.net/npm/axe-core@4/axe.min.js')).text(); await page.evaluate(src); const r = await page.evaluate(async () => (await axe.run()).violations); return r; }
+async (page) => { const src = await (await fetch('https://cdn.jsdelivr.net/npm/axe-core@4.14.1/axe.min.js')).text(); await page.evaluate(src); const r = await page.evaluate(async () => (await axe.run()).violations); return r; }
 ```
 
 The returned value comes back as `### Result`.
@@ -75,8 +92,10 @@ Every finding is one line in this format:
 <id> | <class> | steps | expected | actual | <screenshot>
 ```
 
-`<id>` is a `RULE-<n>`, `FLOW-<n>`, `RULE-NEW-<n>` or `ORACLE-<kind>`. A finding with no id, or no
-screenshot, is dropped.
+`<id>` is a `RULE-<n>`, `FLOW-<n>`, `RULE-NEW-<n>`, `ORACLE-<kind>` or, for a UX finding,
+`UX-<screen>-<n>`: `<screen>` is a short lowercase name of the screen, for example `UX-checkout-1`.
+The class column decides blocking, never the id prefix. A finding with no id, or no screenshot, is
+dropped. The screenshot path points into `.gaspol/qa/<TICKET>/`.
 
 ## 4. Classes
 
@@ -95,7 +114,8 @@ screenshot, is dropped.
 - An `ORACLE-<kind>` finding is advisory and never BLOCKING.
 - Every `UX-4` finding goes to the refuter before it can BLOCK.
 - With `status: draft`, every finding is advisory and never BLOCKING. A draft is never a pass: the
-  orchestrator records `senior-qa: not run — DOMAIN.md not approved`.
+  agent returns the verdict line `senior-qa: not run — DOMAIN.md not approved`, and its findings
+  stay advisory.
 
 ## 5. Consistency oracles
 
@@ -128,6 +148,7 @@ is to prove the finding wrong. The verdict line is final only after this step.
   re-drives the steps when it can, and tries to show that the rule does not say that, that the
   expected value is wrong, or that the actual value is correct.
 - Default to REFUTED if the refuter cannot build a concrete case that the finding is real.
+- A refuted UX-4 finding is dropped like any refuted finding. An unverifiable UX-4 finding is kept (fail-safe) and blocks.
 - Refuted → dropped.
 - Unverifiable → kept (fail-safe). Unverifiable means the refuter cannot decide either way, not
   that it is unsure.
@@ -174,7 +195,8 @@ section 6 have ruled, then writes it to the ledger, above `## Log`:
 | Line | Meaning |
 |------|---------|
 | `senior-qa: PASS @ <sha>` | ran, and no BLOCKING finding survived |
-| `senior-qa: BLOCKING @ <sha> — <ids>` | a BUSINESS finding or a confirmed UX-4 finding survived; `<ids>` lists the rule ids, for example `RULE-12, RULE-07` |
+| `senior-qa: BLOCKING @ <sha> — <ids>` | a BUSINESS finding or a confirmed UX-4 finding survived; `<ids>` lists the rule ids and any `UX-<screen>-<n>` ids, for example `RULE-12, RULE-07, UX-checkout-1` |
+| `senior-qa: BLOCKING @ <sha> — regression <RULE-ids>` | the domain pre-run was red; `<RULE-ids>` lists the `RULE-<n>` tags that failed |
 | `senior-qa: not run — <reason>` | the lane could not run, no app surface, mobile-mcp missing, `DOMAIN.md` absent and creation declined, or `DOMAIN.md` not approved |
 | `senior-qa: N/A — <reason>` | no user-visible or business behaviour changed: docs, config, a skills repository |
 
