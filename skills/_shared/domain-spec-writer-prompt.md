@@ -39,6 +39,8 @@ Rules:
 6. Run all new files in ONE command, never one run per file:
    `npx playwright test tests/e2e/domain/<new files> --workers=1 --retries=0 --headed`
    (Maestro: one flow at a time). At most 2 runs in total. Every file must pass before you report.
+   A second run that re-runs only the failing step (`-g`, per the owner's rule below) still counts
+   as one of those 2 runs; it never licenses a run per file.
 7. Report exactly one of these, nothing else first:
    `DONE: <file paths>` followed by the run output, or
    `BLOCKED: <verbatim failure>`
