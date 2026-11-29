@@ -183,6 +183,7 @@ from `git rev-parse HEAD` after that commit. Record:
 - `rule-coverage:` from the lint, over the test directories that exist:
 
   ```bash
+  : "${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}"   # each bash block is a fresh shell
   DIRS=""; for d in tests/e2e/domain .maestro/domain; do [ -d "$d" ] && DIRS="$DIRS $d"; done
   [ -z "$DIRS" ] || "$CLAUDE_PLUGIN_ROOT/skills/gaspol-verify/scripts/domain-lint" --coverage docs/qa/DOMAIN.md $DIRS
   ```
