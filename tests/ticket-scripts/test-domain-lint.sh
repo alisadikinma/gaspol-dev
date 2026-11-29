@@ -315,10 +315,12 @@ EOF2
 run_lint --coverage "$f" "$WORK/tests1"
 expect "coverage on two-status file" 1 "domain-lint: BLOCKING"
 
-# 27. UTF-8 BOM before status
-printf '\357\273\277%s' "$APPROVED_BODY" > "$WORK/bom.md"
+# 27. UTF-8 BOM before status. status: must be line 1, directly after the BOM: a
+# fixture starting with a heading puts the BOM on the heading, and the case then
+# passes with the strip removed (re-review round 1).
+printf '\357\273\277status: approved — 2026-11-29\n\n- **RULE-1** A. [owner]\n' > "$WORK/bom.md"
 run_lint "$WORK/bom.md"
-expect "UTF-8 BOM before status" 0 "domain-lint: OK — 3 rule(s), status approved — 2026-11-29"
+expect "UTF-8 BOM before status" 0 "domain-lint: OK — 1 rule(s), status approved — 2026-11-29"
 
 # 28. unclosed fence
 # Written with printf: an unbalanced backtick run inside $(... <<heredoc) breaks
