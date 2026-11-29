@@ -1425,13 +1425,13 @@ nothing in `skills/` mentions `docs/qa/` before this ticket.
 **What changed.**
 
 - **DOMAIN.md contract** (`docs/qa/DOMAIN.md` in the target project): business rules as `RULE-<n>` lines,
-  each with exactly one source label (industry URL, owner, playbook, assumption), plus a `status` line.
+  each with exactly one source label (`[industry: <url>]`, `[project: <path>]`, `[owner]` or `[owner: <note>]`), plus a `status` line.
   `domain-lint` checks shape and coverage. A draft is advisory: nothing BLOCKS on it.
 - **`senior-qa` agent (Opus) + protocol:** judges business flow against the approved DOMAIN.md and UI/UX
   against consistency oracles, with axe-core for accessibility. `gaspol-qa` runs it.
 - **`gaspol-qa` skill (D15, mid-run):** Ali asked for QA callable on its own, so the whole orchestration
   lives in one skill. `gaspol-finish` Step 2b became a thin delegator that acts on the `senior-qa:` line.
-- **Test writer:** findings become permanent `@RULE-<n>` tagged Playwright tests (`domain-specs.md`).
+- **Test writer:** verified cases that passed become permanent `@RULE-<n>` tagged Playwright tests (`domain-specs.md`).
 - **Shift left:** `gaspol-brainstorm` offers DOMAIN.md and writes `## Domain rules touched` into the spec;
   `gaspol-plan` copies those rules into each phase's Verification, and a touched rule with no phase is
   `DROPPED`.
@@ -1461,7 +1461,7 @@ a refuter confirms it. Rejected: Three Amigos (a team ritual, not a gate) and th
 **Accepted costs, stated rather than discovered later.**
 
 - A new Opus dispatch per ticket at finish, plus one refuter per UX-4 finding.
-- A project with no approved DOMAIN.md gets only advisory output (`senior-qa: N/A —` with a reason).
+- A project with no approved DOMAIN.md gets no Senior QA run: a draft records `senior-qa: not run — DOMAIN.md not approved` and the agent is not dispatched; an absent file records `not run — DOMAIN.md absent, creation declined: <reason>`.
 - Step 2b sits between plan-verifier and review, so a QA fix re-runs verify and plan-verifier.
 
 **What this does NOT close, named so the deferral cannot be mistaken for completion:**

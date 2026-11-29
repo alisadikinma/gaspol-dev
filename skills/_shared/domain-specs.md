@@ -1,6 +1,6 @@
 # Domain Specs — permanent, rule-tagged tests for business rules
 
-Read by the Senior QA protocol (`gaspol-verify`, Phase D) after it has driven the running app and
+Read by the Senior QA protocol (`skills/_shared/senior-qa.md`, driven by `gaspol-qa`) after it has driven the running app and
 checked a business rule from `docs/qa/DOMAIN.md`. Each case it verified becomes a permanent test that
 re-checks the same rule on every later ticket. The format of `DOMAIN.md` and its rule ids
 (`RULE-<n>`, `FLOW-<n>`) are defined in [domain-file.md](domain-file.md); this file does not restate them.

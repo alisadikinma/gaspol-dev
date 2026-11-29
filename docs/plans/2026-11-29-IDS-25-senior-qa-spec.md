@@ -39,7 +39,7 @@ the tooling (Playwright MCP, mobile-mcp, axe-core) exists, the judge does not.
 | D13 | Oracles beyond written rules (critique #4, Bolton's FEW HICCUPPS) | Senior QA also judges consistency with history, the rest of the product, comparable products, standards and the user's purpose. Such findings carry `ORACLE-<kind>`, not a rule id, and are advisory, never BLOCKING |
 | D14 | UX severity 4 (critique #5, NN/g: catastrophes must be fixed before release) | A severity-4 UX finding goes to the refuter; confirmed → BLOCKING like a business finding. Severity 0–3 stays debt |
 
-| D15 | Calling QA on its own (owner, mid-run) | A skill `gaspol-qa` (`/gaspol-dev:gaspol-qa`) holds the whole Step 2b orchestration — `domain-lint`, lane and app start, the domain pre-run, Senior QA dispatch, refutation, the writer, the ledger lines. `gaspol-finish` Step 2b only invokes `gaspol-qa` and acts on its `senior-qa:` line, so the flow is written once. Run standalone, it records the same ledger lines and never merges, commits only the generated domain tests |
+| D15 | Calling QA on its own (owner, mid-run) | A skill `gaspol-qa` (`/gaspol-dev:gaspol-qa`) holds the whole Step 2b orchestration — `domain-lint`, lane and app start, the domain pre-run, Senior QA dispatch, refutation, the writer, the ledger lines. `gaspol-finish` Step 2b only invokes `gaspol-qa` and acts on its `senior-qa:` line, so the flow is written once. Run standalone, it records the same ledger lines and never merges, and commits only the generated domain tests and a `DOMAIN.md` rule the owner approved through the D10 update procedure |
 
 The strategy review that produced D11–D14: NotebookLM notebook
 "gaspol-research: Senior QA agent strategy review (IDS-25)", 2026-11-29, ten public sources —
