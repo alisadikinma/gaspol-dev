@@ -182,7 +182,8 @@ What it means at each of the gates above:
   lives only in the shared file (why: offers.md "Fix Loop rationale").
 - **When a gate returns BLOCKING, record the SHA that verdict saw** — the HEAD it actually
   audited. Whatever re-runs a gate scopes to that SHA: the re-review reads `<SHA>..HEAD`, the
-  fix diff and nothing else.- **Cheap before expensive, every round.** `gaspol-verify` Layer 1's deterministic checks run
+  fix diff and nothing else.
+- **Cheap before expensive, every round.** `gaspol-verify` Layer 1's deterministic checks run
   again before each fix round's dispatch — before dispatching any agent. Adding an exemption to a gate means adding its attack row to the mutation harness
   **first**, and watching it fail. In THIS repository that harness is
   `tests/ticket-scripts/test-gate-mutations.sh`. **Never go looking for a checker to run** — a
