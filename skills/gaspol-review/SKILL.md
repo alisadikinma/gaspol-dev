@@ -231,7 +231,6 @@ Reviewers — human or AI — can be wrong. If you disagree:
 ## Integration
 
 - **gaspol-parallel**: Uses this skill for the quality review stage (after spec review)
-- **gaspol-receive-review**: Use when YOU receive review feedback from others
 - **gaspol-finish**: Final review before marking work as complete
 
 ## Quick Reference

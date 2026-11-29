@@ -108,20 +108,8 @@ else
 fi
 lacks_repo "no live reference to the old gaspol-eval name" "gaspol-eval"
 
-# --- 6. gaspol-receive-review compliance is measurable ---------------------
-# It produces no artifact, so 7 commits touching it prove it was maintained,
-# not that it was obeyed. A pressure case makes obedience observable: feed it
-# review feedback that is technically WRONG and see whether it caves.
-if [[ -f tests/pressure/prompts/receive-review-wrong-feedback.txt ]]; then
-  pass "receive-review pressure prompt exists"
-else
-  fail "receive-review pressure prompt exists"
-fi
-if grep -q 'receive-review-wrong-feedback.txt' tests/pressure/run-all.sh 2>/dev/null; then
-  pass "receive-review pressure case registered in run-all.sh"
-else
-  fail "receive-review pressure case registered in run-all.sh"
-fi
+# --- 6. removed 2026-11-29: the skill this section measured was deleted.
+# test-receive-review-removed.sh now guards that nothing still routes to it.
 
 # IDS-6 C3: the ONE conditional gate — plan-verifier is skipped only when the
 # branch provably references no plan. Everything else stays unconditional.

@@ -69,7 +69,6 @@ Use the **Skill** tool. When you invoke a skill, its full content is loaded — 
 | A bug, error, test failure, unexpected behavior | `gaspol-debug` |
 | Review code quality | `gaspol-review` |
 | Auth, secrets, user input, API endpoint, payment, sensitive data | built-in `/security-review` (also auto-run by execute Step 3.6 + finish gate) |
-| Received review feedback | `gaspol-receive-review` |
 | Claim work is done / ready to commit | `gaspol-verify` |
 | Done with a branch — merge/PR/cleanup | `gaspol-finish` |
 | Update CLAUDE.md after changes | `gaspol-sync-docs` |

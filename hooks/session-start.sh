@@ -25,7 +25,6 @@ ROUTING — match the user's intent, invoke BEFORE acting:
   bug / error / test failure .................. gaspol-debug
   review code ................................. gaspol-review
   auth/secrets/input/endpoint/payment ........ /security-review (CLI built-in)
-  received review feedback .................... gaspol-receive-review
   claim done / ready to commit ................ gaspol-verify
   merge / PR / cleanup a branch ............... gaspol-finish
   sync CLAUDE.md .............................. gaspol-sync-docs

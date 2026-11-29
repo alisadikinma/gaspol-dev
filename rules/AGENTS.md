@@ -19,7 +19,6 @@ gaspol-dev active — Process discipline for real code, not placeholders.
 | **implement or fix (before code)** | `gaspol-tdd` |
 | **bug / error / test failure** | `gaspol-debug` |
 | **review code** | `gaspol-review` |
-| **received review feedback** | `gaspol-receive-review` |
 | **claim done / ready to commit** | `gaspol-verify` |
 | **merge / PR / cleanup a branch** | `gaspol-finish` |
 | **sync project docs / guidelines** | `gaspol-sync-docs` |

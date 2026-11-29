@@ -4,7 +4,7 @@
 
 ![gaspol-dev — the seven-stage chain: brainstorm, plan, execute, verify, review, finish, learn. Verify, review, and finish are blocking gates.](assets/image/gaspol-dev-hero.png)
 
-[![Version](https://img.shields.io/badge/version-1.34.0-blue)](https://github.com/alisadikinma/gaspol-dev) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Skills](https://img.shields.io/badge/skills-17-orange)](#the-17-skills-organized-by-workflow) [![Agents](https://img.shields.io/badge/agents-4-orange)](#agents) [![Tests](https://img.shields.io/badge/deterministic%20tests-68-brightgreen)](#testing)
+[![Version](https://img.shields.io/badge/version-1.34.0-blue)](https://github.com/alisadikinma/gaspol-dev) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Skills](https://img.shields.io/badge/skills-16-orange)](#the-16-skills-organized-by-workflow) [![Agents](https://img.shields.io/badge/agents-4-orange)](#agents) [![Tests](https://img.shields.io/badge/deterministic%20tests-68-brightgreen)](#testing)
 
 ---
 
@@ -22,7 +22,7 @@ You plan a feature carefully. Claude executes it. And then you find:
 - A backend change with nothing to review until the diff lands — too late to say "that's the wrong flow"
 - Green tests, and an app that does not start
 
-**gaspol-dev fixes this.** 17 skills + 4 agents that enforce process discipline, catch placeholders,
+**gaspol-dev fixes this.** 16 skills + 4 agents that enforce process discipline, catch placeholders,
 **run** the checks instead of reading the code, demand a reviewable design before any code, and gate
 completion with evidence — a screenshot and an exit code, never an adjective.
 
@@ -255,7 +255,7 @@ than a pass/fail verdict.
 
 ---
 
-## The 17 skills (organized by workflow)
+## The 16 skills (organized by workflow)
 
 ### Planning
 - **gaspol-brainstorm** — CLAUDE.md-first + KB precedent query (Phase 0.5) + novelty assessment (Phase 1.5) + three-path classification (spike / bounded / architectural)
@@ -274,7 +274,6 @@ than a pass/fail verdict.
 ### Verification & Closure
 - **gaspol-verify** — 4-layer verification; commands are **derived** from the project's stack markers, never hardcoded to npm
 - **gaspol-review** — Tiered review lanes + adversarial refutation + 0–100 confidence rubric with an 80 threshold and an explicit false-positive catalogue
-- **gaspol-receive-review** — Verify feedback before implementing it; no performative agreement, and push back when the reviewer is wrong
 - **gaspol-finish** — The four-step chain above plus two offers, ledger close, and the publication gate — and reaching it at all is the user's choice
 
 ### Data

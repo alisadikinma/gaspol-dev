@@ -14,7 +14,7 @@ JANGAN hardcode project-specific values. Pakai `{{placeholder}}` syntax di SKILL
 
 ## Plugin Overview
 
-Claude Code plugin providing **17 development skills + 4 agents** for execution fidelity, anti-placeholder enforcement, per-phase checkpoints, plan verification, cross-project knowledge base, and compounding self-maintenance. Born from building real AI-powered SaaS platforms and evolved through v1.2 (model rubric switching, step-level closure gates, industry research grounding, KB lifecycle) and v1.3 (git-worktree isolation, the `using-gaspol` auto-trigger bootstrap, continuous parallel execution, and a `tests/` skill-triggering + pressure harness — superpowers-parity hardening), and v1.20 (the always-on **Completeness Ladder** — a COVERAGE governor that pairs with the fidelity Iron Laws so code is both real and whole; it replaced the v1.9 Laziness Ladder, which had made scope-cutting the default stance).
+Claude Code plugin providing **16 development skills + 4 agents** for execution fidelity, anti-placeholder enforcement, per-phase checkpoints, plan verification, cross-project knowledge base, and compounding self-maintenance. Born from building real AI-powered SaaS platforms and evolved through v1.2 (model rubric switching, step-level closure gates, industry research grounding, KB lifecycle) and v1.3 (git-worktree isolation, the `using-gaspol` auto-trigger bootstrap, continuous parallel execution, and a `tests/` skill-triggering + pressure harness — superpowers-parity hardening), and v1.20 (the always-on **Completeness Ladder** — a COVERAGE governor that pairs with the fidelity Iron Laws so code is both real and whole; it replaced the v1.9 Laziness Ladder, which had made scope-cutting the default stance).
 
 ## Architecture
 
@@ -88,7 +88,6 @@ Claude Code plugin providing **17 development skills + 4 agents** for execution 
 | `skills/gaspol-debug/defense-in-depth.md` | 4-layer validation reference |
 | `skills/gaspol-debug/condition-based-waiting.md` | Condition-based polling patterns |
 | `skills/gaspol-review/SKILL.md` | Code review dispatch with code-reviewer subagent + **adversarial refutation pass (v1.8)** — one refuter per Critical/Important finding (default REFUTED) kills false positives before they cost a wrong fix; unverifiable = fail-safe CONFIRMED |
-| `skills/gaspol-receive-review/SKILL.md` | Receiving review feedback — verify before implementing |
 | `skills/gaspol-verify/SKILL.md` | 4-layer verification (technical, plan fidelity, placeholder, integration+design compliance). **UPDATED (v1.32)** — body 17,922 bytes (was 34,416), detail in `references/` (`layer-1-gates.md`, `layer-4-design.md`) |
 | `skills/gaspol-verify/plan-verification.md` | Plan vs code comparison process |
 | `skills/gaspol-finish/SKILL.md` | **UPDATED (v1.26)** — four mandatory steps (verify, plan-verifier, review Tier 1, sync-docs) plus one recordless offer (`/security-review`). Step 0 deleted as a duplicate of `gaspol-verify` Layer 1, with the reason kept in the file; `gaspol-verify`'s already-ran-this-session skip permission revoked, because with Step 0 gone it is the only step that runs the suite. **UPDATED (v1.32)** — body 17,448 bytes (was 21,191), one `references/` file |
@@ -148,7 +147,6 @@ When a user message arrives, match it against this table and invoke the skill BE
 | Bug, error, test failure, unexpected behavior | `gaspol-debug` |
 | Review code quality after completing work | `gaspol-review` |
 | Auth, secrets, user input, API endpoint, payment, sensitive data | built-in `/security-review` (auto-run by execute Step 3.6; **offered**, not automatic, at finish time since v1.26) |
-| Received code review feedback from others | `gaspol-receive-review` |
 | Claim work is done, ready to commit/merge | `gaspol-verify` |
 | Done with feature branch, merge/PR/cleanup | `gaspol-finish` |
 | Update CLAUDE.md after code changes | `gaspol-sync-docs` |
@@ -1431,6 +1429,11 @@ with no plan or when the user asks.
 **`gaspol-learn` deleted** (17 → 16 skills): the owner judged it had no function. KB writes remain
 via `gaspol-adr` and `gaspol-research`; the finish modal offers `/security-review` only.
 
+**`gaspol-receive-review` deleted 2026-11-29** (17 → 16 skills): zero invocations in every recorded
+session since v1.0. Reviews in gaspol come from its own agents (`gaspol-review`, the refuter,
+`plan-verifier`), and none of them called it. `test-receive-review-removed.sh` guards that no
+routing row, hook line or pressure case still names it.
+
 **Research uses Firecrawl and `notebooklm`.** Sources are found with `firecrawl_search` and read with
 `firecrawl_scrape` (`maxAge: 0` where freshness matters); `notebooklm ask` synthesizes with
 citations. A missing or unauthenticated tool is state UNKNOWN: stop and ask, never fall back to
@@ -1624,16 +1627,6 @@ Fresh subagent per task + two-stage review:
 
 Final review: plan-verifier (mode:plan-phases) or full verify (mode:independent-domains).
 
-### Receiving Review Feedback (gaspol-receive-review)
-
-Response pattern: READ → UNDERSTAND → VERIFY → EVALUATE → RESPOND → IMPLEMENT
-
-**Forbidden responses**: "You're absolutely right!", "Great point!", "Great catch!", "Thanks for pointing that out!" — performative agreement, not technical assessment
-
-**Instead**: "Fixed. [description]." / "Good catch. [root cause]. Fixed in [location]." / "I checked this — the current code is correct because [reason]."
-
-When feedback is unclear: STOP. Do not guess. Ask for clarification with specific interpretation options.
-
 ### Finishing Work (gaspol-finish) — four mandatory steps + one offer, and reaching it is itself an OFFER (v1.26, IDS-17)
 
 **Finishing is no longer implied.** `gaspol-execute` (after its last phase), `gaspol-parallel`
@@ -1789,7 +1782,6 @@ Post-run: consolidated report, then the finish offer. The verify chain and plan-
 | Agent guesses at bug fixes | `gaspol-debug` not invoked — Iron Law: no fixes without root cause investigation |
 | Agent claims "done" without evidence | `gaspol-verify` not invoked OR plan-verifier not BLOCKING — 4-layer verification required |
 | Agent batch-completes phases | Checkpoint rules violated — one phase, one checkpoint, one approval |
-| Agent uses performative agreement | `gaspol-receive-review` not invoked — forbidden responses list |
 | Agent creates duplicate hooks/contexts | CLAUDE.md-first rule not followed — check existing architecture before creating new |
 | Session-start hook not firing | Check `hooks/hooks.json` matcher pattern and `session-start.sh` permissions |
 | Skills not listed in session | Check that `CLAUDE.md` exists and is loaded by Claude Code |
