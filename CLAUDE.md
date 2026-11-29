@@ -14,7 +14,7 @@ JANGAN hardcode project-specific values. Pakai `{{placeholder}}` syntax di SKILL
 
 ## Plugin Overview
 
-Claude Code plugin providing **17 development skills + 4 agents** for execution fidelity, anti-placeholder enforcement, per-phase checkpoints, plan verification, cross-project knowledge base, and compounding self-maintenance. Born from building real AI-powered SaaS platforms and evolved through v1.2 (model rubric switching, step-level closure gates, industry research grounding, KB lifecycle) and v1.3 (git-worktree isolation, the `using-gaspol` auto-trigger bootstrap, continuous parallel execution, and a `tests/` skill-triggering + pressure harness — superpowers-parity hardening), and v1.20 (the always-on **Completeness Ladder** — a COVERAGE governor that pairs with the fidelity Iron Laws so code is both real and whole; it replaced the v1.9 Laziness Ladder, which had made scope-cutting the default stance).
+Claude Code plugin providing **18 development skills + 5 agents** for execution fidelity, anti-placeholder enforcement, per-phase checkpoints, plan verification, cross-project knowledge base, and compounding self-maintenance. Born from building real AI-powered SaaS platforms and evolved through v1.2 (model rubric switching, step-level closure gates, industry research grounding, KB lifecycle) and v1.3 (git-worktree isolation, the `using-gaspol` auto-trigger bootstrap, continuous parallel execution, and a `tests/` skill-triggering + pressure harness — superpowers-parity hardening), and v1.20 (the always-on **Completeness Ladder** — a COVERAGE governor that pairs with the fidelity Iron Laws so code is both real and whole; it replaced the v1.9 Laziness Ladder, which had made scope-cutting the default stance).
 
 ## Architecture
 
@@ -96,12 +96,21 @@ Claude Code plugin providing **17 development skills + 4 agents** for execution 
 | `skills/using-gaspol/SKILL.md` | **NEW (v1.3)** — Bootstrap meta-skill: 1% rule, routing table, instruction priority, rationalization Red Flags (the auto-trigger backbone) |
 | `skills/gaspol-research/SKILL.md` | **NEW** — Industry research with freshness-aware cache + quality gates |
 | `skills/gaspol-dbpatch/SKILL.md` | **NEW (v1.33)** — fixing data already stored in a database: read-only investigation, report-by-default patch script (`--apply` writes, one transaction, idempotent, timeout), backup, rehearsal on a copy, same-query before/after, cause fixed via `gaspol-debug`, production only on explicit instruction. Generic: public plugin, no project names (`tests/ticket-scripts/test-release-1-33-0.sh` greps for them) |
+| `skills/gaspol-qa/SKILL.md` | **NEW (v1.35)** — the Senior QA callable on its own, and the flow `gaspol-finish` Step 2b delegates to: `domain-lint` first, app start, one shared Chrome window, domain pre-run, `senior-qa` dispatch (`model: "opus"`), refuters, test writer, ledger lines. Never merges. A standalone run with no ledger records nothing |
+| `skills/_shared/senior-qa.md` | **NEW (v1.35)** — the Senior QA protocol: six finding classes, FEW HICCUPPS consistency oracles (`ORACLE-<kind>`, advisory), UX severity `UX-0`..`UX-4`, the axe-core method, hard limits, the four ledger line prefixes, and the rule that `CONFLICT`, `ORACLE-<kind>` and every finding on a `status: draft` DOMAIN.md are never BLOCKING |
+| `skills/_shared/domain-file.md` | **NEW (v1.35)** — the `docs/qa/DOMAIN.md` contract: five sections, four rule labels, `status` line, research-backed draft (`gaspol-research` + `notebooklm`, public URLs only, spec/code/client data never uploaded), created once and updated when the business flow changes, `## Domain rules touched` shift-left. Carries a worked example that passes `domain-lint` |
+| `skills/_shared/domain-specs.md` | **NEW (v1.35)** — domain test writer protocol: permanent `@RULE-<n>` tagged Playwright tests (Maestro for mobile) under `tests/e2e/domain/`, verified-case shape (`rule:`, `lane:`, `steps:`, `expect:`, `evidence:`), visibility-only assertions refused, `workers: 1`, `connectOverCDP`, `domain-specs: not written — <reason>`, a healed test needs the owner |
+| `skills/_shared/domain-spec-writer-prompt.md` | **NEW (v1.35)** — prompt for the writer subagent (`model-tier: exec`, `model: "sonnet"`); it never edits application code |
+| `skills/gaspol-verify/scripts/domain-lint` | **NEW (v1.35)** — reads the DOMAIN.md contract. Four exit states on the house contract (0 valid / 1 BLOCKING / 3 UNKNOWN — empty file or directory / 4 absent, never a pass); fence-aware; `--coverage` counts `@RULE-<n>` tags in test files and prints `rule-coverage: N/M — untested: …`, `n/a` on a draft; `--self-test`. Tests: `tests/ticket-scripts/test-domain-lint.sh` |
+| `tests/ticket-scripts/test-senior-qa.sh`, `test-domain-file.sh`, `test-domain-specs.sh`, `test-gaspol-qa.sh`, `test-finish-senior-qa.sh`, `test-brainstorm-domain.sh`, `test-plan-domain-rules.sh`, `test-release-1-35-0.sh` | **NEW (v1.35)** — pin the protocol, the contract, the writer, the skill, finish Step 2b, the brainstorm and plan hooks, and the release surfaces. Each carries a positive control for its proximity helper |
+| `skills/gaspol-finish/SKILL.md` Step 2b | **UPDATED (v1.35)** — after plan-verifier CLEAN and before Tier 1 review, invokes `gaspol-qa`. A `BLOCKING @ <sha>` line means do not proceed to Step 3; a fix triggers re-verify; the loop bound is `fix-loop.md` |
 | `skills/gaspol-adr/SKILL.md` | **NEW** — Auto-capture Architecture Decision Records (MADR format) |
 | `skills/gaspol-auto/SKILL.md` | **NEW** — Autonomous execution with hard-stop guardrails. **UPDATED (v1.31)** — pre-flight has five checks (adds `plan-waves`); a multi-lane wave runs concurrently in one worktree, the orchestrator commits each phase, and `model` and `effort` come from the plan's `phase …` lines |
 | `agents/code-reviewer.md` | Code review between commits (model: sonnet) |
 | `agents/code-simplifier.md` | Simplify and refine code for clarity (model: sonnet) |
 | `agents/plan-verifier.md` | Step-level evidence-based plan audit (model: opus, BLOCKING) |
 | `agents/spec-reviewer.md` | Verify implementation matches specification (model: opus) |
+| `agents/senior-qa.md` | **NEW (v1.35)** — Senior QA agent (model: opus, effort: high, `model-tier: judge`): reads the protocol first, judges business flow and UI/UX of the running app, returns findings in the output contract; never writes test files (the domain test writer does) |
 
 ## Interactive Confirmation Rule (MANDATORY)
 
@@ -155,6 +164,7 @@ When a user message arrives, match it against this table and invoke the skill BE
 | Research external library/API/pattern | `gaspol-research` |
 | Architectural decision at fork point | `gaspol-adr` (usually auto-triggered) |
 | Fix data already stored in a database | `gaspol-dbpatch` |
+| QA business flow / UX review of the running app | `gaspol-qa` |
 
 ### Implicit Routing (Users say WHAT, skills say HOW)
 
@@ -1399,6 +1409,76 @@ line even inside a fenced code block, so a brief could be silently truncated, an
   not taken.
 - **No `tests/pressure` measurement** of whether agents obey Part A was made.
 
+### Senior QA (NEW in v1.35, IDS-25)
+
+Canonical sources: `skills/gaspol-qa/SKILL.md`, `agents/senior-qa.md`, `skills/_shared/senior-qa.md`,
+`skills/_shared/domain-file.md`, `skills/_shared/domain-specs.md`,
+`skills/gaspol-verify/scripts/domain-lint`. Spec: `docs/plans/2026-11-29-IDS-25-senior-qa-spec.md`.
+
+**The defect.** No gate judged whether the product is *correct for its business* or *usable*. The chain
+checked plan fidelity (`plan-verifier`) and *does it run* (verification loop, Live App Check). A cashier
+flow that computes the wrong total, or a screen with an unlabelled button, passed every gate, because the
+plan said to build it and it ran. Verified by reading the gates: `gaspol-verify`, `plan-verifier` and
+Live App Check compare against the plan and the code, never against a statement of business rules, and
+nothing in `skills/` mentions `docs/qa/` before this ticket.
+
+**What changed.**
+
+- **DOMAIN.md contract** (`docs/qa/DOMAIN.md` in the target project): business rules as `RULE-<n>` lines,
+  each with exactly one source label (industry URL, owner, playbook, assumption), plus a `status` line.
+  `domain-lint` checks shape and coverage. A draft is advisory: nothing BLOCKS on it.
+- **`senior-qa` agent (Opus) + protocol:** judges business flow against the approved DOMAIN.md and UI/UX
+  against consistency oracles, with axe-core for accessibility. `gaspol-qa` runs it.
+- **`gaspol-qa` skill (D15, mid-run):** Ali asked for QA callable on its own, so the whole orchestration
+  lives in one skill. `gaspol-finish` Step 2b became a thin delegator that acts on the `senior-qa:` line.
+- **Test writer:** findings become permanent `@RULE-<n>` tagged Playwright tests (`domain-specs.md`).
+- **Shift left:** `gaspol-brainstorm` offers DOMAIN.md and writes `## Domain rules touched` into the spec;
+  `gaspol-plan` copies those rules into each phase's Verification, and a touched rule with no phase is
+  `DROPPED`.
+
+**NotebookLM strategy review.** Ten public sources, notebook "gaspol-research: Senior QA agent strategy
+review (IDS-25)". Four critiques adopted by Ali: **D11** domain tests are permanent and tagged by RULE;
+**D12** a new rule goes to the spec and plan first, not straight to DOMAIN.md; **D13** consistency oracles
+(FEW HICCUPPS), reported as `ORACLE-<kind>` and advisory; **D14** a UX severity-4 finding blocks only after
+a refuter confirms it. Rejected: Three Amigos (a team ritual, not a gate) and three parallel UX evaluators
+(three times the Opus cost).
+
+**Findings the work produced.**
+
+- **axe-core injection** (proven in Phase C with the Playwright MCP, one headed window): under
+  `script-src 'self'`, `page.addScriptTag` is blocked both with `url` and with `content` ("Executing inline
+  script violates the following Content Security Policy directive"). What works with and without a CSP is
+  `const src = await (await fetch('https://cdn.jsdelivr.net/npm/axe-core@4/axe.min.js')).text(); await
+  page.evaluate(src);`, which goes through CDP rather than a page script tag. The plan's own fallback
+  (`content`) did not work. axe is pinned at 4.14.1; a failed injection is `a11y: not run — <error>`.
+- **Subagents cannot dispatch subagents.** The refutation pass therefore moved out of the agent into
+  `gaspol-qa`, which dispatches the refuters.
+- **One shared Chrome.** `gaspol-qa` opens Chrome once with `--remote-debugging-port=9222`; the Playwright
+  MCP attaches with `--cdp-endpoint` and the domain tests with `connectOverCDP` (`PW_CDP_ENDPOINT`), so the
+  session keeps a single window as the browser-test rule requires. The MCP config is checked before any
+  navigation, so the check cannot open a second window.
+
+**Accepted costs, stated rather than discovered later.**
+
+- A new Opus dispatch per ticket at finish, plus one refuter per UX-4 finding.
+- A project with no approved DOMAIN.md gets only advisory output (`senior-qa: N/A —` with a reason).
+- Step 2b sits between plan-verifier and review, so a QA fix re-runs verify and plan-verifier.
+
+**What this does NOT close, named so the deferral cannot be mistaken for completion:**
+
+- **Model judgement only.** Whether a rule is true, and whether a finding is real, is Opus's reading. No
+  script grades it.
+- **The hard limits are prose.** The agent is told to touch only the app URL and send nothing out; there
+  is no `tools:` restriction, because MCP wildcard names are unverified. Residual risk is recorded.
+- **The MCP attach check was never run against a live MCP.** It is tested as text and as a decision path.
+- **Generated tests are not proven by mutation testing.** A generated test can still assert the wrong thing.
+- **No run on a consumer project yet.** The first real run is pending and may change the protocol.
+- **Mobile needs mobile-mcp.** Without it the mobile lane is `not run`, never passed.
+- **UX-3 findings are not enforced:** they go to the open-debt list.
+- **Pre-existing, not fixed here:** the suite loop `for f in tests/ticket-scripts/*.sh; do bash "$f"`
+  misreports `test-stop-done-gate.sh` as failing, because that file is zsh (`#!/usr/bin/env zsh`). Run each
+  file with its own shebang interpreter.
+
 ### Single-Owner Gates (NEW in v1.30, IDS-21) — the same check ran three times on the same commit
 
 Canonical sources: `skills/gaspol-finish/SKILL.md` Steps 1-3, `skills/gaspol-research/SKILL.md`
@@ -1836,5 +1916,5 @@ Last ticket: IDS-25
 
 ---
 
-**Version:** 1.34.0
+**Version:** 1.35.0
 **Last Updated:** November 2026

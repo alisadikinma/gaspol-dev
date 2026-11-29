@@ -9,7 +9,7 @@ description: "Use when implementation is complete, all tests pass, and you need 
 
 Verify first. Sync docs. Then present options. Never skip the verification chain.
 
-Finishing is not just merging. It is the final quality gate that ensures the work is correct, documented, and safely integrated. Rushing this step is how bugs reach production.
+Finishing is the final quality gate, not just a merge.
 
 ---
 
@@ -37,7 +37,7 @@ Step 2b (`gaspol-qa`) is also mandatory; it is numbered 2b so the four step numb
 One further check — the built-in `/security-review` — is **offered** after
 step 4 rather than run automatically. See *The Offers* below.
 
-Read `references/offers.md` when you need the rationale or command detail this file omits: Step 0 history, what Steps 1 and 4 ensure, why `/security-review` left the chain, why Step 4 is evidence-gated, the mutation-harness rule, Option 2-4 commands, the Post-Finish Summary format, and the section "What Step 2 gives up".
+Read `references/offers.md` when you need the rationale or command detail this file omits: Step 0 history, what Steps 1 and 4 ensure, why `/security-review` left the chain, why Step 4 is evidence-gated, the mutation-harness rule, Option 2-4 commands, the Post-Finish Summary format, and the section "What Step 2 gives up". A `[Nanti]` ticket has no `plan-verifier` pass until Step 2 runs.
 
 
 ### Step 1: Run gaspol-verify (all 4 layers)

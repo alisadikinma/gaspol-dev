@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.35.0] - 2026-11-29
+
+### Added
+- Skill `gaspol-qa`: the Senior QA callable on its own, and the flow `gaspol-finish` Step 2b runs. It lints
+  the domain file, starts the app, attaches one shared Chrome window, pre-runs the domain tests, dispatches
+  the agent, runs the refuters and the test writer, and writes the ledger lines. It never merges.
+- Agent `senior-qa` (Opus) with its protocol `skills/_shared/senior-qa.md`: judges business flow against
+  the approved `docs/qa/DOMAIN.md` and UI/UX against consistency oracles (FEW HICCUPPS), with axe-core.
+- DOMAIN.md contract (`skills/_shared/domain-file.md`) and `skills/gaspol-verify/scripts/domain-lint`
+  (exit 0 / 1 / 3 / 4, plus `--coverage`).
+- Domain test writer (`skills/_shared/domain-specs.md`, `domain-spec-writer-prompt.md`): permanent
+  rule-tagged Playwright tests.
+- `gaspol-brainstorm` offers DOMAIN.md and writes `## Domain rules touched`; `gaspol-plan` copies the
+  touched rules into phase Verification, and an unplanned rule is DROPPED.
+
+### Changed
+- `gaspol-finish` gains Step 2b, which delegates to `gaspol-qa`. Skills 17 to 18, agents 4 to 5.
+
+### Not closed
+- Model judgement only; hard limits are prose, not a `tools:` restriction.
+- Generated tests are not proven by mutation testing.
+- No run on a consumer project yet. Mobile needs mobile-mcp.
+
 ## [1.34.0] - 2026-11-09
 
 ### Added
