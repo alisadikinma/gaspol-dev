@@ -19,14 +19,18 @@ assumed:
 - `BASE..HEAD`, the range of the branch under review.
 - the `detect-app-target` lane line: which lane (web, android, ios) and its readiness probe.
 - The app URL the orchestrator started.
-- The domain pre-run result: the `domain-prerun:` line, or the regression line from
-  [domain-specs.md](domain-specs.md) section 7. The agent does not run the domain specs again.
+- The domain pre-run result: the `domain-prerun:` line, or the `RULE-<n>` ids that failed (the
+  regression ids of [domain-specs.md](domain-specs.md) section 7). The agent does not run the domain
+  specs again.
 - The ticket id, which names the evidence folder `.gaspol/qa/<TICKET>/`.
 - The headed browser window is already open. You must not close it.
 
 A missing input is reported, never guessed. A `domain-lint` line that does not start with
 `domain-lint: OK` means stop: return `senior-qa: not run — <the lint line verbatim>` and explore
 nothing.
+The orchestrator does not dispatch the agent on a `status: draft` DOMAIN.md. A lint line carrying
+`status draft` that reaches the agent anyway is the same stop: return
+`senior-qa: not run — DOMAIN.md not approved` and explore nothing.
 
 A red domain pre-run is a verdict, not a stop. A red domain-prerun → verdict BLOCKING with those
 ids; still explore the remaining touched rules.
@@ -114,8 +118,7 @@ dropped. The screenshot path points into `.gaspol/qa/<TICKET>/`.
 - An `ORACLE-<kind>` finding is advisory and never BLOCKING.
 - Every `UX-4` finding goes to the refuter before it can BLOCK.
 - With `status: draft`, every finding is advisory and never BLOCKING. A draft is never a pass: the
-  agent returns the verdict line `senior-qa: not run — DOMAIN.md not approved`, and its findings
-  stay advisory.
+  orchestrator records `senior-qa: not run — DOMAIN.md not approved` and does not dispatch the agent.
 
 ## 5. Consistency oracles
 
@@ -196,16 +199,20 @@ section 6 have ruled, then writes it to the ledger, above `## Log`:
 |------|---------|
 | `senior-qa: PASS @ <sha>` | ran, and no BLOCKING finding survived |
 | `senior-qa: BLOCKING @ <sha> — <ids>` | a BUSINESS finding or a confirmed UX-4 finding survived; `<ids>` lists the rule ids and any `UX-<screen>-<n>` ids, for example `RULE-12, RULE-07, UX-checkout-1` |
-| `senior-qa: BLOCKING @ <sha> — regression <RULE-ids>` | the domain pre-run was red; `<RULE-ids>` lists the `RULE-<n>` tags that failed |
+| `senior-qa: BLOCKING @ <sha> — regression <RULE-ids>` | the domain pre-run was red and no finding survived; `<RULE-ids>` lists the `RULE-<n>` tags that failed |
+| `senior-qa: BLOCKING @ <sha> — regression <RULE-ids>; <ids>` | the domain pre-run was red and a finding survived too: regression ids before the `;`, surviving finding ids after it, for example `regression RULE-3; RULE-12, UX-checkout-1` |
 | `senior-qa: not run — <reason>` | the lane could not run, no app surface, mobile-mcp missing, `DOMAIN.md` absent and creation declined, or `DOMAIN.md` not approved |
 | `senior-qa: N/A — <reason>` | no user-visible or business behaviour changed: docs, config, a skills repository |
 
 The reason after the dash is mandatory and an empty one is refused. `<sha>` is `git rev-parse HEAD`.
+A red pre-run is held until the refuters have ruled, and the orchestrator writes ONE final line: the
+pure regression form when no finding survived, the combined form when one did, and the plain `<ids>`
+form when the pre-run was not red.
 
 - A BLOCKING line sends the ticket back to fixing, bounded by `skills/_shared/fix-loop.md`; the cap
   is not repeated here.
 - A re-run after BLOCKING covers the rules that failed plus the rules touched by `<sha>..HEAD`, where
-  `<sha>` is the one in the BLOCKING line.
+  `<sha>` is the one in the BLOCKING line. The failed ids are every id on both sides of the `;`.
 - `PASS @ <sha>` is reused only when the sha equals `git rev-parse HEAD` and `git status --porcelain` prints nothing. This is the single-owner rule of IDS-21.
 
 ## 10. What this protocol does NOT do

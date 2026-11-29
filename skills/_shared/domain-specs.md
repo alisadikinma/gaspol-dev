@@ -120,6 +120,7 @@ maestro test .maestro/domain/
 - Mobile lane: only when `.maestro/domain/` holds at least one `*.yaml` file.
 - Neither folder holds a spec: record `domain-prerun: not applicable — no domain specs`. That is
   never BLOCKING and never counted as a pass.
-- A lane that ran and is red is recorded `senior-qa: BLOCKING @ <sha> — regression <ids>`, where
-  `<ids>` lists the `RULE-<n>` tags that failed. It blocks the ticket the same way a failing suite
+- A lane that ran and is red is held until the refuters have ruled, then recorded in the single final
+  line `senior-qa: BLOCKING @ <sha> — regression <ids>`, where `<ids>` lists the `RULE-<n>` tags that
+  failed; when a finding survived too the line is `regression <ids>; <finding ids>`. It blocks the ticket the same way a failing suite
   does; see section 6 for what may and may not be done about it.

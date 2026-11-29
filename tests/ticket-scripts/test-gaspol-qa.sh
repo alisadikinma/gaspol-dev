@@ -89,7 +89,13 @@ S9="$(heading_line 9)"; S10="$(heading_line 10)"
 note "domain-lint < pre-run < dispatch < refuters < writer < final line, each in its own step"
 
 echo "test-gaspol-qa: Step 1 — anchored domain-lint and detect-app-target..."
-has '"${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}/skills/gaspol-verify/scripts/domain-lint" docs/qa/DOMAIN.md'
+has ': "${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}"'
+has '"$CLAUDE_PLUGIN_ROOT/skills/gaspol-verify/scripts/domain-lint" docs/qa/DOMAIN.md'
+has 'It sits on its own line because inside `$(...)` an unset variable would read as a lint failure'
+# the guard must not sit inside the command substitution
+if grep -nE '[$][(]"[$][{]CLAUDE_PLUGIN_ROOT:[?]' "$SKILL" >/dev/null; then
+    fail "the CLAUDE_PLUGIN_ROOT guard sits inside a command substitution"
+fi
 has 'skills/gaspol-execute/scripts/detect-app-target'
 if grep -nE '^[[:space:]]*[A-Za-z_][A-Za-z_0-9]*="[$][(]"?skills/gaspol-verify/scripts/domain-lint' "$SKILL" >/dev/null; then
     fail "the skill calls domain-lint by a relative path"
@@ -120,8 +126,18 @@ has '[Show the setup command and stop]'
 has '[Allow a second window for this run]'
 has '[Skip domain tests — record `domain-specs: not run — no shared browser`]'
 has 'ask ONE `AskUserQuestion`'
-has 'senior-qa: BLOCKING @ <sha> — regression <ids>'
 has 'domain-prerun: not applicable — no domain specs'
+has 'Hold the red pre-run result until after the refuters; do not write a ledger line for it yet'
+has 'maestro test .maestro/domain/'
+has 'The web command runs only when `tests/e2e/domain/` holds at least one `*.spec.ts` file.'
+has 'The Maestro command runs only when `.maestro/domain/` holds at least one `*.yaml` file.'
+has 'Check the MCP config first, without navigating: run `claude mcp get playwright`'
+has 'Never navigate before the config check shows the MCP attached.'
+has 'This attach check has not been run against a live Playwright MCP; treat a failed check as not attached.'
+has 'Not attached, or `claude mcp get` fails: before any `browser_navigate`, ask ONE `AskUserQuestion`'
+has 'print the MCP setup with `--cdp-endpoint http://127.0.0.1:9222`, record `senior-qa: not run — Playwright MCP not attached to the shared browser` and stop.'
+has 'run no pre-run and no writer, and do not dispatch the agent on the web lane; record `senior-qa: not run — no shared browser`.'
+has 'neither the macOS path, `google-chrome` nor `chromium` exists: record `senior-qa: not run — no Chrome found` and stop.'
 has 'Run the domain pre-run BEFORE the Senior QA dispatch.'
 note "window launched once, never second silently, three-way modal, pre-run before dispatch"
 
@@ -132,8 +148,15 @@ has '.gaspol/qa/<TICKET>/'
 note "senior-qa dispatched on Opus, tier written beside it, inputs by pointer"
 
 echo "test-gaspol-qa: Step 6 — refutation is done here..."
+has 'Write ONE final line:'
+has 'Pre-run red and a finding survived: `senior-qa: BLOCKING @ <sha> — regression RULE-3; RULE-12, UX-checkout-1`.'
+has 'The regression ids come before the `;` and the surviving finding ids after it.'
+has 'Pre-run red only: `senior-qa: BLOCKING @ <sha> — regression <ids>`.'
+has 'A finding survived, pre-run not red: `senior-qa: BLOCKING @ <sha> — <ids>`'
 has 'Refutation is done here, by this skill: a subagent cannot dispatch subagents.'
 has 'dispatch one refuter per finding marked `needs refutation`'
+dup="$(grep -o 'marked `needs refutation`' "$NORM" | wc -l | tr -d ' ')"
+[ "$dup" = "1" ] || fail "the phrase 'marked needs refutation' appears $dup times, expected once"
 has 'with `model: "opus"` and write `model-tier: judge` beside it'
 has 'Default to REFUTED; an unverifiable finding is kept.'
 has 'The agent'"'"'s verdict line is provisional.'
@@ -144,11 +167,13 @@ note "refuter per BUSINESS and UX-4 finding on Opus, default REFUTED, final line
 echo "test-gaspol-qa: Step 7 — PASS, the writer, coverage..."
 has 'domain-spec-writer-prompt.md'
 has 'Commit only the files the writer reports.'
+has 'Use `git add` by exact path, never `git add .`'
 has 'domain-specs: written — <n> file(s) @ <sha>'
 has 'domain-specs: not written — <reason>'
 has '`rule-coverage:`'
 has 'domain-lint" --coverage docs/qa/DOMAIN.md'
-has 'rule-coverage: n/a — no domain test directories'
+has 'rule-coverage: n/a — no domain test dirs'
+has 'Build the list from the directories that exist; a missing directory makes the lint exit 3.'
 note "writer only on PASS, only its files committed, coverage line recorded"
 
 echo "test-gaspol-qa: Step 8 — owner modals..."
@@ -164,6 +189,7 @@ has 'senior-qa: BLOCKING @ <sha> — <ids>'
 has 'No ledger (no ticket): print the result and record nothing.'
 has 'This skill never merges, never pushes and never closes the browser.'
 has 'The failed ids plus the rules touched by `<sha>..HEAD`.'
+has 'The failed ids are every id on both sides of the `;` in the BLOCKING line.'
 has 'The `<ids>` list mixes `RULE-<n>`, `FLOW-<n>` and `UX-<screen>-<n>`; never assume every id is a RULE.'
 has 'skills/_shared/fix-loop.md'
 note "ledger lines, no-ledger records nothing, never merges, mixed-id re-run scope"
@@ -255,8 +281,14 @@ PYSWAP
     swap_lines 'refuters and writer swapped'   'subagent_type: "general-purpose"' 'skills/_shared/domain-spec-writer-prompt.md'
     # anchored domain-lint
     mutate 'domain-lint called relatively' \
-        '"${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}/skills/gaspol-verify/scripts/domain-lint" docs/qa/DOMAIN.md' \
+        '"$CLAUDE_PLUGIN_ROOT/skills/gaspol-verify/scripts/domain-lint" docs/qa/DOMAIN.md' \
         'skills/gaspol-verify/scripts/domain-lint docs/qa/DOMAIN.md'
+    mutate 'plugin-root guard moved inside the substitution' \
+        ': "${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}"
+rc=0
+LINT="$("$CLAUDE_PLUGIN_ROOT/' \
+        'rc=0
+LINT="$("${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}/'
     # never merges
     mutate 'skill may merge'                   'This skill never merges, never pushes and never closes the browser.' 'This skill merges when the QA passes.'
     # refuter model
@@ -287,6 +319,20 @@ PYSWAP
     mutate 're-run drops the touched rules'    'The failed ids plus the rules touched by `<sha>..HEAD`.' 'The failed ids.'
     mutate 'UX 3 not recorded'                 'UX severity 3 is appended to `## Utang terbuka` with its screenshot path' 'UX severity 3 is ignored'
     mutate 'rule-new approved retroactively'   'An approved rule blocks from the next ticket on, never retroactively.' 'An approved rule blocks this ticket too.'
+    mutate 'git add . allowed'                 'never `git add .`' 'or `git add .`'
+    mutate 'cdp-endpoint value dropped'        'print the MCP setup with `--cdp-endpoint http://127.0.0.1:9222`' 'print the MCP setup'
+    mutate 'skip option dispatches anyway'     'do not dispatch the agent on the web lane; record `senior-qa: not run — no shared browser`.' 'dispatch the agent anyway.'
+    mutate 'attach probe navigates first'      'Never navigate before the config check shows the MCP attached.' 'Navigate first to see whether it is attached.'
+    mutate 'config check dropped'              'Check the MCP config first, without navigating: run `claude mcp get playwright`' 'Navigate the MCP and look at the tabs'
+    mutate 'untested attach check unflagged'   'treat a failed check as not attached.' 'a failed check is a pass.'
+    mutate 'setup-and-stop records nothing'    'record `senior-qa: not run — Playwright MCP not attached to the shared browser` and stop.' 'and stop.'
+    mutate 'red pre-run written before refuters' 'Hold the red pre-run result until after the refuters; do not write a ledger line for it yet' 'Write the regression line at once'
+    mutate 'combined line form dropped'        'The regression ids come before the `;` and the surviving finding ids after it.' 'The ids follow.'
+    mutate 'combined line example dropped'     'Pre-run red and a finding survived: `senior-qa: BLOCKING @ <sha> — regression RULE-3; RULE-12, UX-checkout-1`.' 'Pre-run red and a finding survived: the finding wins.'
+    mutate 're-run ignores both sides'         'The failed ids are every id on both sides of the `;` in the BLOCKING line.' 'The failed ids are the regression ids.'
+    mutate 'mobile pre-run dropped'            'maestro test .maestro/domain/' 'true'
+    mutate 'coverage lists missing dirs'       'Build the list from the directories that exist; a missing directory makes the lint exit 3.' 'Pass both directories.'
+    mutate 'no Chrome is not recorded'         'record `senior-qa: not run — no Chrome found` and stop.' 'continue.'
     mutate 'regression ledger line dropped'    'senior-qa: BLOCKING @ <sha> — regression <ids>' 'senior-qa: regression'
     mutate 'inputs no longer by pointer'       'exactly the inputs section 1 of `skills/_shared/senior-qa.md` lists' 'whatever seems useful'
 
@@ -307,6 +353,12 @@ PYSWAP
         fail "a relative domain-lint call planted in skills/gaspol-qa/SKILL.md was NOT caught by test-kb-no-hardcoded-path.sh"
     fi
     echo "  ok — killed: relative domain-lint planted in the skill"
+    cp "$REPO_ROOT/skills/gaspol-qa/SKILL.md" "$PLANT/skills/gaspol-qa/SKILL.md"
+    printf '\nskills/gaspol-verify/scripts/domain-lint docs/qa/DOMAIN.md\n' >> "$PLANT/skills/gaspol-qa/SKILL.md"
+    if bash "$PLANT/tests/ticket-scripts/test-kb-no-hardcoded-path.sh" >/dev/null 2>&1; then
+        fail "a BARE relative domain-lint call planted in skills/gaspol-qa/SKILL.md was NOT caught by test-kb-no-hardcoded-path.sh"
+    fi
+    echo "  ok — killed: bare relative domain-lint planted in the skill"
     note "all mutations killed"
 fi
 

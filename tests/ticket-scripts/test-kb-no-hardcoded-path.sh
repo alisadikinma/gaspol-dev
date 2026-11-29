@@ -85,6 +85,13 @@ UNANCHORED="$(grep -rnE "^[[:space:]]*[A-Za-z_][A-Za-z_0-9]*=\"[\$][(]\"?$ANCHOR
         "$REPO_ROOT"/skills "$REPO_ROOT/agents" "$REPO_ROOT/docs" "$REPO_ROOT/README.md" "$REPO_ROOT/CLAUDE.md" 2>/dev/null || true)"
 [ -z "$UNANCHORED" ] || { echo "$UNANCHORED" >&2; fail "a resolver invocation uses a relative path — prefix it with \"\$CLAUDE_PLUGIN_ROOT/\", the same anchor hooks/hooks.json already uses"; }
 
+# domain-lint only: a BARE relative call (a command at the start of a line, after a quote or a paren,
+# or after whitespace) is the same hazard as the assignment form above. Prose names the script inside
+# backticks, so the character before the path decides: a backtick is prose, anything else runs.
+BARE="$(grep -rnE "(^|[[:space:](\"'])skills/gaspol-verify/scripts/domain-lint([[:space:]]|\"|$)" \
+        "$REPO_ROOT"/skills "$REPO_ROOT/agents" --include='*.md' 2>/dev/null || true)"
+[ -z "$BARE" ] || { echo "$BARE" >&2; fail "domain-lint is called by a bare relative path — prefix it with \"\$CLAUDE_PLUGIN_ROOT/\""; }
+
 # Positive control: the scan must be able to SEE invocations at all.
 # Counts ALL THREE anchored scripts, not kb-root alone. IDS-18 widened the
 # UNANCHORED regex above; a control that still watched only kb-root would keep

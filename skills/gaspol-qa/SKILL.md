@@ -29,14 +29,17 @@ at them and does not restate them.
 ### Step 1: Lint DOMAIN.md and find the lane
 
 ```bash
+: "${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}"
 rc=0
-LINT="$("${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}/skills/gaspol-verify/scripts/domain-lint" docs/qa/DOMAIN.md)" || rc=$?
+LINT="$("$CLAUDE_PLUGIN_ROOT/skills/gaspol-verify/scripts/domain-lint" docs/qa/DOMAIN.md)" || rc=$?
 LANE="$("$CLAUDE_PLUGIN_ROOT/skills/gaspol-execute/scripts/detect-app-target" .)"
 ```
 
 Keep `LINT` (its line goes to the agent verbatim), its exit code, and `LANE` (the lane lines with
-their readiness probes). `${CLAUDE_PLUGIN_ROOT:?…}` stops loudly when the variable is unset; a
-relative path would run whatever script the target project ships at that path.
+their readiness probes). The `: "${CLAUDE_PLUGIN_ROOT:?…}"` line stops loudly when the variable is
+unset. It sits on its own line because inside `$(...)` an unset variable would read as a lint failure
+and send you to fix DOMAIN.md. A relative path would run whatever script the target project ships at
+that path.
 
 ### Step 2: Is there anything to check
 
@@ -73,19 +76,30 @@ Read the exit code from Step 1.
    If something already answers on that port, reuse it. Wait for `/json/version` by condition.
 
    ```bash
-   curl -sf http://127.0.0.1:9222/json/version >/dev/null || \
-     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 \
-       --user-data-dir=".gaspol/qa/<TICKET>/chrome-profile" --window-size=480,720 --window-position=0,0 about:blank &
+   CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+   [ -x "$CHROME" ] || CHROME="$(command -v google-chrome || command -v chromium || true)"
+   curl -sf http://127.0.0.1:9222/json/version >/dev/null || [ -z "$CHROME" ] || \
+     "$CHROME" --remote-debugging-port=9222 --user-data-dir=".gaspol/qa/<TICKET>/chrome-profile" \
+       --window-size=480,720 --window-position=0,0 about:blank &
    ```
+
+   Nothing answers on the port and neither the macOS path, `google-chrome` nor `chromium` exists:
+   record `senior-qa: not run — no Chrome found` and stop.
 
 3. Domain tests reach this window through `PW_CDP_ENDPOINT` (default `http://127.0.0.1:9222`). The
    Playwright MCP must be attached to the same browser: its `--cdp-endpoint` option, or the
    environment variable `PLAYWRIGHT_MCP_CDP_ENDPOINT`
-   ([README](https://github.com/microsoft/playwright-mcp)). Check it: navigate the MCP to
-   `about:blank#gaspol-qa-<TICKET>` and look for that URL in `curl -s http://127.0.0.1:9222/json/list`.
-4. The MCP is not attached: ask ONE `AskUserQuestion` with these options, and act on the answer.
-   Never open a second window silently.
-   - `[Show the setup command and stop]`: print the MCP setup with `--cdp-endpoint http://127.0.0.1:9222`.
+   ([README](https://github.com/microsoft/playwright-mcp)). An unattached MCP launches its own
+   browser on its first `browser_navigate`, so the check starts without navigating. Check the MCP
+   config first, without navigating: run `claude mcp get playwright` and look for `--cdp-endpoint` or
+   `PLAYWRIGHT_MCP_CDP_ENDPOINT` pointing at the shared endpoint. Only when that shows it attached,
+   confirm it: navigate the MCP to `about:blank#gaspol-qa-<TICKET>` and look for that URL in
+   `curl -s http://127.0.0.1:9222/json/list`. Never navigate before the config check shows the MCP
+   attached. This attach check has not been run against a live Playwright MCP; treat a failed check as not attached.
+4. Not attached, or `claude mcp get` fails: before any `browser_navigate`, ask ONE `AskUserQuestion`
+   with these options, and act on the answer. Never open a second window silently.
+   - `[Show the setup command and stop]`: print the MCP setup with `--cdp-endpoint http://127.0.0.1:9222`,
+     record `senior-qa: not run — Playwright MCP not attached to the shared browser` and stop.
    - `[Allow a second window for this run]`: the MCP may open its own window for this run only.
    - `[Skip domain tests — record `domain-specs: not run — no shared browser`]`: run no pre-run and no
      writer, and do not dispatch the agent on the web lane; record `senior-qa: not run — no shared browser`.
@@ -96,12 +110,16 @@ Read the exit code from Step 1.
 
    ```bash
    PW_CDP_ENDPOINT="${PW_CDP_ENDPOINT:-http://127.0.0.1:9222}" npx playwright test --grep @RULE- --workers=1 --retries=0 --headed
+   maestro test .maestro/domain/
    ```
 
+   The web command runs only when `tests/e2e/domain/` holds at least one `*.spec.ts` file. The
+   Maestro command runs only when `.maestro/domain/` holds at least one `*.yaml` file.
+
    Neither folder holds a spec: record `domain-prerun: not applicable — no domain specs`; that is not
-   a pass. A lane that ran red: record `senior-qa: BLOCKING @ <sha> — regression <ids>`, with the
-   `RULE-<n>` tags that failed. Red is a verdict, not a stop: continue to Step 5 and pass the
-   regression line to the agent.
+   a pass. A lane that ran red: note the `RULE-<n>` tags that failed. Hold the red pre-run result until
+   after the refuters; do not write a ledger line for it yet, because Step 6 writes the one final line.
+   Red is a verdict, not a stop: continue to Step 5 and pass the failed ids as the pre-run result.
 
 ### Step 5: Dispatch the Senior QA
 
@@ -121,8 +139,8 @@ The agent returns a provisional verdict line, findings, proposals and verified c
 ### Step 6: Refute each BUSINESS and UX-4 finding
 
 Refutation is done here, by this skill: a subagent cannot dispatch subagents. For each finding the
-agent marked `needs refutation`, dispatch one refuter per finding marked `needs refutation`, the
-pattern of `gaspol-review` Step 2.5:
+agent returned, dispatch one refuter per finding marked `needs refutation`, the pattern of
+`gaspol-review` Step 2.5:
 
 ```text
 Agent(subagent_type: "general-purpose", model: "opus")   # model-tier: judge
@@ -136,10 +154,16 @@ window. The rule is section 6 of that file. Default to REFUTED; an unverifiable 
 Refuters run one at a time, because they share the one browser window.
 
 The agent's verdict line is provisional. Write the final `senior-qa:` line only after every refuter
-has ruled. A BUSINESS finding or a UX-4 finding that survives gives
-`senior-qa: BLOCKING @ <sha> — <ids>`, where `<ids>` are the rule ids and any `UX-<screen>-<n>` ids.
-A red pre-run keeps the regression line from Step 4. Nothing survived and the pre-run was not red:
-the run passed. `CONFLICT`, `ORACLE-<kind>`, `PROPOSED`, UX-3 and UX 0 to 2 never block.
+has ruled. A BUSINESS finding or a UX-4 finding that survives blocks. Write ONE final line:
+
+- Pre-run red and a finding survived: `senior-qa: BLOCKING @ <sha> — regression RULE-3; RULE-12, UX-checkout-1`.
+  The regression ids come before the `;` and the surviving finding ids after it.
+- Pre-run red only: `senior-qa: BLOCKING @ <sha> — regression <ids>`.
+- A finding survived, pre-run not red: `senior-qa: BLOCKING @ <sha> — <ids>`, where `<ids>` are the
+  rule ids and any `UX-<screen>-<n>` ids.
+- Neither: the run passed.
+
+`CONFLICT`, `ORACLE-<kind>`, `PROPOSED`, UX-3 and UX 0 to 2 never block.
 
 BLOCKING sends the ticket back to fixing, bounded by `skills/_shared/fix-loop.md`; the cap is not
 repeated here.
@@ -159,10 +183,12 @@ from `git rev-parse HEAD` after that commit. Record:
 - `rule-coverage:` from the lint, over the test directories that exist:
 
   ```bash
-  "$CLAUDE_PLUGIN_ROOT/skills/gaspol-verify/scripts/domain-lint" --coverage docs/qa/DOMAIN.md tests/e2e/domain
+  DIRS=""; for d in tests/e2e/domain .maestro/domain; do [ -d "$d" ] && DIRS="$DIRS $d"; done
+  [ -z "$DIRS" ] || "$CLAUDE_PLUGIN_ROOT/skills/gaspol-verify/scripts/domain-lint" --coverage docs/qa/DOMAIN.md $DIRS
   ```
 
-  Add `.maestro/domain` to the arguments when it exists. No test directory exists: record `rule-coverage: n/a — no domain test directories`. Coverage is
+  Build the list from the directories that exist; a missing directory makes the lint exit 3. None
+  exist: no figure is computed; record `rule-coverage: n/a — no domain test dirs`. Coverage is
   informational and never blocks.
 
 ### Step 8: The owner's decisions
@@ -197,6 +223,6 @@ This skill never merges, never pushes and never closes the browser. The only com
 ### Step 10: Re-run after a fix
 
 After BLOCKING and a fix, run the steps again with this scope. The failed ids plus the rules touched by `<sha>..HEAD`.
-`<sha>` is the one in the BLOCKING line. The `<ids>` list mixes `RULE-<n>`, `FLOW-<n>` and
+The failed ids are every id on both sides of the `;` in the BLOCKING line. `<sha>` is the one in that line. The `<ids>` list mixes `RULE-<n>`, `FLOW-<n>` and
 `UX-<screen>-<n>`; never assume every id is a RULE. A `UX-<screen>-<n>` id re-checks that screen. The
 domain pre-run still runs whole. The round cap is in `skills/_shared/fix-loop.md`.

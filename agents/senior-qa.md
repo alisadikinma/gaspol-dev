@@ -41,7 +41,8 @@ browser window and run the domain pre-run. You are given those results. You reus
 Return one report, in this order:
 
 1. The verdict line: `senior-qa: PASS @ <sha>`, `senior-qa: BLOCKING @ <sha> — <ids>`,
-   `senior-qa: BLOCKING @ <sha> — regression <RULE-ids>` (a red domain pre-run),
+   `senior-qa: BLOCKING @ <sha> — regression <RULE-ids>` (a red domain pre-run, no finding),
+   `senior-qa: BLOCKING @ <sha> — regression <RULE-ids>; <ids>` (a red pre-run and findings),
    `senior-qa: not run — <reason>` or `senior-qa: N/A — <reason>`. The reason after the dash is never
    empty.
 2. The findings, one per line in the format
@@ -58,4 +59,5 @@ Return one report, in this order:
 The verdict line is provisional until the caller has refuted. The verdict is final only after
 refutation: BLOCKING only for a BUSINESS finding or a confirmed UX-4 finding that survives the
 refuter. `CONFLICT`, `ORACLE-<kind>`, `PROPOSED` and `UX-3` and `UX-0..2` findings never BLOCK, and with a
-`status: draft` DOMAIN.md no finding blocks.
+`status: draft` DOMAIN.md no finding blocks. The caller does not dispatch you on a draft; if you are
+given one anyway, return `senior-qa: not run — DOMAIN.md not approved` and explore nothing.

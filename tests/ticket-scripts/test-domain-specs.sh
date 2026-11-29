@@ -105,6 +105,8 @@ has 'only when `tests/e2e/domain/` holds at least one `*.spec.ts` file'
 has 'only when `.maestro/domain/` holds at least one `*.yaml` file'
 has 'never BLOCKING and never counted as a pass'
 has 'senior-qa: BLOCKING @ <sha> — regression <ids>'
+has 'is held until the refuters have ruled, then recorded in the single final line'
+has 'when a finding survived too the line is `regression <ids>; <finding ids>`'
 note "pre-run is conditional per lane; empty folder is not applicable, never BLOCKING"
 
 echo "test-domain-specs: writer prompt rules..."
