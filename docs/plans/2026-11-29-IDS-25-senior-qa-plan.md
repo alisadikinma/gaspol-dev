@@ -87,7 +87,7 @@ Firecrawl via `gaspol-research`.
 
 ## Execution Waves
 
-From `plan-waves` (exit 0, `plan-waves: OK — 9 phase(s), 5 wave(s)`):
+From `plan-waves` (exit 0, `plan-waves: OK — 10 phase(s), 6 wave(s)`; Phase J added mid-run, D15):
 
 ```text
 wave 1 lane 1: A
@@ -97,13 +97,15 @@ wave 2 lane 1: E
 wave 2 lane 2: G
 wave 3 lane 1: D
 wave 3 lane 2: H
-wave 4 lane 1: F
-wave 5 lane 1: I
+wave 4 lane 1: J
+wave 5 lane 1: F
+wave 6 lane 1: I
 phase A complexity=complex model=sonnet effort=high review=opus
 phase B complexity=medium model=sonnet effort=medium review=none
 phase C complexity=light model=sonnet effort=low review=none
 phase E complexity=complex model=sonnet effort=high review=opus
 phase D complexity=complex model=sonnet effort=high review=opus
+phase J complexity=complex model=sonnet effort=high review=opus
 phase F complexity=complex model=sonnet effort=high review=opus
 phase G complexity=medium model=sonnet effort=medium review=none
 phase H complexity=medium model=sonnet effort=medium review=none
@@ -368,43 +370,78 @@ effort: high
 
 ---
 
-### Phase F: gaspol-finish Step 2b
+### Phase J: gaspol-qa skill — the Step 2b orchestration, callable on its own
 
 **Deps:** A, D, E
-**Complexity:** complex — changes the merge gate; condition and consequence must both stay in a body with ~550 bytes of headroom.
+**Complexity:** complex — new skill that owns the merge-gate flow `gaspol-finish` will delegate to, plus four registration surfaces.
 **Estimated time:** 15 minutes
+
+Added mid-run by owner decision D15 (spec). The orchestration that Phase F originally wrote into
+`gaspol-finish` lives here instead, so it exists once.
+
+**Files:**
+- Create: `skills/gaspol-qa/SKILL.md`
+- Create: `tests/ticket-scripts/test-gaspol-qa.sh`
+- Create: `tests/skill-triggering/prompts/gaspol-qa.txt` (naive intent prompt, e.g. "cek dong apakah alur kasir dan tampilannya sudah benar sebelum saya rilis")
+- Modify: `tests/skill-triggering/run-all.sh` (list it)
+- Modify: `hooks/session-start.sh` (one routing line: `QA business flow / UX review ........... gaspol-qa`)
+- Modify: `skills/using-gaspol/SKILL.md` (one routing-table row)
+- Modify: `tests/ticket-scripts/test-kb-no-hardcoded-path.sh` (gate the anchored `domain-lint` call, per-script positive control scanning `skills/` only — the v1.28 lesson: a control a `docs/` sentence can satisfy proves nothing)
+
+**`skills/gaspol-qa/SKILL.md`:** frontmatter `name: gaspol-qa`, `description: "Use when you want the Senior QA to check business flow, domain rules and UI/UX of the running app — standalone, or invoked by gaspol-finish Step 2b."`. A `model-tier: judge` line is NOT needed in the skill (it dispatches; the agent declares its own tier). Body ≤ 18,000 bytes. Process, in this order — condition and consequence for each:
+1. `"${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}/skills/gaspol-verify/scripts/domain-lint" docs/qa/DOMAIN.md` and `detect-app-target`.
+2. No user-visible or business behaviour changed in `BASE..HEAD` → `senior-qa: N/A — <reason>`.
+3. exit 4 → offer the one-time creation (`skills/_shared/domain-file.md`); declined → `senior-qa: not run — DOMAIN.md absent, creation declined: <reason>`. exit 1 → BLOCKING, fix DOMAIN.md. exit 3 → STOP and ask.
+4. Start the app, open the one headed window, run the domain pre-run (`skills/_shared/domain-specs.md`); red → `senior-qa: BLOCKING @ <sha> — regression <ids>`.
+5. Dispatch `gaspol-dev:senior-qa` with `model: "opus"` (`model-tier: judge`) per `skills/_shared/senior-qa.md`.
+6. Refute each BUSINESS and UX-4 finding; surviving → `senior-qa: BLOCKING @ <sha> — <ids>`.
+7. PASS → dispatch the writer (`skills/_shared/domain-spec-writer-prompt.md`), commit only its files, record `domain-specs:`; record `rule-coverage:` from `domain-lint --coverage`.
+8. Owner modals in one `AskUserQuestion` each: `RULE-NEW` approvals, `CONFLICT` rulings. UX 0–3 appended to `## Utang terbuka`.
+9. Standalone run: same ledger lines; no ledger (no ticket) → print the result and record nothing; never merges, never pushes.
+10. Re-run after a fix: the failed rules plus the rules touched by `<sha>..HEAD` (A4).
+
+**Steps:**
+1. Write failing test for the gaspol-qa skill carrying the Step 2b flow. Expected error: `FAIL: skills/gaspol-qa/SKILL.md missing`
+2. Run `bash tests/ticket-scripts/test-gaspol-qa.sh`, confirm it fails for that reason
+3. Add assertions: frontmatter parses with `name: gaspol-qa` and a description starting `Use when`; anchored `domain-lint`; the ten steps in order (domain-lint before pre-run before dispatch before writer); `senior-qa: N/A —`; `creation declined:`; `regression`; `BLOCKING @`; `model: "opus"`; `domain-spec-writer-prompt.md`; `rule-coverage:`; `never merges`; `session-start.sh` and `using-gaspol/SKILL.md` each name `gaspol-qa`; `tests/skill-triggering/prompts/gaspol-qa.txt` exists and is listed in `run-all.sh`; positive control
+4. Run the test, confirm each assertion fails
+5. Write the skill and the four registrations; widen `test-kb-no-hardcoded-path.sh`
+6. Run one at a time: `test-gaspol-qa.sh`, `test-skill-frontmatter.sh`, `test-skill-size.sh`, `test-skill-references.sh`, `test-kb-no-hardcoded-path.sh`, `test-working-discipline.sh`, `skills/gaspol-verify/scripts/model-gate .`; confirm all exit 0
+7. Commit: "feat(gaspol-dev): gaspol-qa — Senior QA callable on its own (IDS-25)"
+
+**Verification:**
+- [ ] `test-skill-frontmatter.sh` passes with the new skill counted
+- [ ] a relative `skills/gaspol-verify/scripts/domain-lint` call planted in a temp copy is caught by `test-kb-no-hardcoded-path.sh`
+- [ ] the domain pre-run sits before the Senior QA dispatch in the skill body
+- [ ] a standalone run with no ledger records nothing and never merges
+
+---
+
+### Phase F: gaspol-finish Step 2b
+
+**Deps:** J
+**Complexity:** complex — changes the merge gate; condition and consequence must both stay in the body.
+**Estimated time:** 10 minutes
 
 **Files:**
 - Modify: `skills/gaspol-finish/SKILL.md` (new `### Step 2b` between Step 2 and Step 3)
-- Create: `skills/gaspol-finish/references/senior-qa-step.md`
 - Create: `tests/ticket-scripts/test-finish-senior-qa.sh`
-- Modify: `tests/ticket-scripts/test-kb-no-hardcoded-path.sh` (gate the anchored `domain-lint` call, per-script positive control)
 
-**Step 2b in the body — order, condition and consequence only:**
-1. `"${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}/skills/gaspol-verify/scripts/domain-lint" docs/qa/DOMAIN.md` and `detect-app-target`.
-2. No user-visible or business behaviour changed → `senior-qa: N/A — <reason>`.
-3. exit 4 → offer the one-time creation (`skills/_shared/domain-file.md`); declined → `senior-qa: not run — DOMAIN.md absent, creation declined: <reason>`. exit 1 → BLOCKING, fix DOMAIN.md. exit 3 → STOP and ask.
-4. Start the app, open the one headed window, run the domain pre-run (`skills/_shared/domain-specs.md` item 8); red → `senior-qa: BLOCKING @ <sha> — regression <ids>`.
-5. Dispatch `gaspol-dev:senior-qa` with `model: "opus"` (`model-tier: judge`) per `skills/_shared/senior-qa.md`.
-6. Surviving BUSINESS or UX-4 finding → `senior-qa: BLOCKING @ <sha> — <ids>`, back to fixing via `skills/_shared/fix-loop.md`; do not proceed to Step 3.
-7. PASS → dispatch the writer (`skills/_shared/domain-spec-writer-prompt.md`), commit its files, record `domain-specs:`; record `rule-coverage:` from `domain-lint --coverage`.
-8. Detail → `references/senior-qa-step.md` (offer wording, re-run scope A4, UX debt append, `RULE-NEW` approval modal, CONFLICT modal).
+**Step 2b in the body:** invoke `gaspol-qa` (D15). Read its `senior-qa:` ledger line: `PASS @ <sha>` (reused only when the sha equals `git rev-parse HEAD` and the tree is clean — IDS-21), `N/A — <reason>` and `not run — <reason>` → continue to Step 3; `BLOCKING @ <sha> — <ids>` → back to fixing via `skills/_shared/fix-loop.md`, do not proceed to Step 3.
 
 **Steps:**
 1. Write failing test for gaspol-finish carrying Step 2b with its gate. Expected error: `FAIL: gaspol-finish has no Step 2b`
 2. Run `bash tests/ticket-scripts/test-finish-senior-qa.sh`, confirm it fails for that reason
-3. Add assertions: `### Step 2b` after `### Step 2:` and before `### Step 3:`; anchored `domain-lint`; `senior-qa: N/A —`; `creation declined:`; `regression`; `BLOCKING @`; `do not proceed to Step 3` (case-insensitive); `fix-loop.md`; `domain-spec-writer-prompt.md`; `rule-coverage:`; `senior-qa-step.md`; the four mandatory step names still present
+3. Add assertions: `### Step 2b` after `### Step 2:` and before `### Step 3:`; `gaspol-qa`; `BLOCKING @`; `do not proceed to Step 3` (case-insensitive); `fix-loop.md`; `PASS @` near `rev-parse HEAD`; the four mandatory step names still present
 4. Run the test, confirm it fails
-5. Write Step 2b and `skills/gaspol-finish/references/senior-qa-step.md`; keep the body ≤ 18,000 bytes (`wc -c`), cutting only non-gate prose if needed
-6. Widen `test-kb-no-hardcoded-path.sh` to include `domain-lint`, its per-script positive control scanning `skills/` only (the v1.28 lesson: a control a `docs/` sentence can satisfy proves nothing)
-7. Run one at a time: `test-finish-senior-qa.sh`, `test-finish-fix-loop.sh`, `test-finish-gates.sh`, `test-skill-size.sh`, `test-skill-references.sh`, `test-skill-trim-finish.sh`, `test-kb-no-hardcoded-path.sh`; confirm all exit 0
-8. Commit: "feat(gaspol-dev): gaspol-finish Step 2b — Senior QA gate and domain suite (IDS-25)"
+5. Write Step 2b; keep the body ≤ 18,000 bytes (`wc -c`)
+6. Run one at a time: `test-finish-senior-qa.sh`, `test-finish-fix-loop.sh`, `test-finish-gates.sh`, `test-skill-size.sh`, `test-skill-references.sh`, `test-skill-trim-finish.sh`; confirm all exit 0
+7. Commit: "feat(gaspol-dev): gaspol-finish Step 2b delegates to gaspol-qa (IDS-25)"
 
 **Verification:**
 - [ ] `wc -c skills/gaspol-finish/SKILL.md` ≤ 18000
 - [ ] `test-finish-fix-loop.sh` exits 0 (four mandatory steps unshifted)
-- [ ] the domain pre-run sits before the Senior QA dispatch in the body
-- [ ] a relative `skills/gaspol-verify/scripts/domain-lint` call planted in a temp copy is caught by `test-kb-no-hardcoded-path.sh`
+- [ ] Step 2b names both the BLOCKING condition and "do not proceed to Step 3"
 
 ---
 
@@ -471,7 +508,7 @@ the phase that implements it as `- [ ] RULE-<n>: <then>`; a touched rule assigne
 
 ### Phase I: release 1.35.0
 
-**Deps:** A, B, C, D, E, F, G, H
+**Deps:** A, B, C, D, E, F, G, H, J
 **Complexity:** medium — several files, release pattern already in the repo (`test-release-1-34-0.sh`).
 **Estimated time:** 15 minutes
 
@@ -485,7 +522,7 @@ the phase that implements it as `- [ ] RULE-<n>: <then>`; a touched rule assigne
 **Steps:**
 1. Write failing test for the 1.35.0 release surfaces agreeing. Expected error: `FAIL: plugin.json version is 1.34.0, expected 1.35.0`
 2. Run `bash tests/ticket-scripts/test-release-1-35-0.sh`, confirm it fails for that reason
-3. Add assertions: plugin.json, CLAUDE.md Version line and README say 1.35.0; CLAUDE.md names `agents/senior-qa.md`, `skills/_shared/senior-qa.md`, `skills/_shared/domain-file.md`, `skills/_shared/domain-specs.md`, `skills/gaspol-verify/scripts/domain-lint`; no project or client name leaks (the grep in `test-release-1-34-0.sh`)
+3. Add assertions: plugin.json, CLAUDE.md Version line and README say 1.35.0; CLAUDE.md names `skills/gaspol-qa/SKILL.md` (Architecture and Skill Routing tables, skill count 16 → 17), `agents/senior-qa.md`, `skills/_shared/senior-qa.md`, `skills/_shared/domain-file.md`, `skills/_shared/domain-specs.md`, `skills/gaspol-verify/scripts/domain-lint`; no project or client name leaks (the grep in `test-release-1-34-0.sh`)
 4. Update the files; the CLAUDE.md section in the house shape: defect with evidence, what changed, the NotebookLM strategy review and its four adopted critiques, accepted costs, NOT closed (model judgement only; a generated test can still assert the wrong thing, no mutation testing; first real run on a consumer project pending; mobile needs mobile-mcp)
 5. Run `bash tests/ticket-scripts/test-release-1-35-0.sh`, confirm exit 0
 6. Run the full suite ONCE: `for f in tests/ticket-scripts/*.sh; do bash "$f" || exit 1; done`, confirm exit 0
