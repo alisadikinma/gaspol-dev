@@ -41,6 +41,7 @@ browser window and run the domain pre-run. You are given those results. You reus
 Return one report, in this order:
 
 1. The verdict line: `senior-qa: PASS @ <sha>`, `senior-qa: BLOCKING @ <sha> — <ids>`,
+   `senior-qa: BLOCKING @ <sha> — regression <RULE-ids>` (a red domain pre-run),
    `senior-qa: not run — <reason>` or `senior-qa: N/A — <reason>`. The reason after the dash is never
    empty.
 2. The findings, one per line in the format
