@@ -183,6 +183,12 @@ in the script.
   header block so the executor doesn't go looking for a script that will never fire. Each phase's
   own functional/manual checks still go in that phase's Verification block.
 
+**Spec `## Domain rules touched` (IDS-25).** When the spec carries this section (format:
+`skills/_shared/domain-file.md`, "Shift-left"), each rule id goes into the Verification block of the
+phase that implements it, as `- [ ] RULE-<n>: <then>`. A touched rule assigned to no phase is a
+`DROPPED` requirement (the plan-verifier verdict) and the plan is incomplete: assign it before the
+plan is presented.
+
 ## Execution Waves
 
 Followed "fix the plan" in the plan-waves exit 1 row:
