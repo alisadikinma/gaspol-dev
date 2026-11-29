@@ -4,7 +4,7 @@
 
 ![gaspol-dev — the seven-stage chain: brainstorm, plan, execute, verify, review, finish, learn. Verify, review, and finish are blocking gates.](assets/image/gaspol-dev-hero.png)
 
-[![Version](https://img.shields.io/badge/version-1.34.0-blue)](https://github.com/alisadikinma/gaspol-dev) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Skills](https://img.shields.io/badge/skills-16-orange)](#the-16-skills-organized-by-workflow) [![Agents](https://img.shields.io/badge/agents-4-orange)](#agents) [![Tests](https://img.shields.io/badge/deterministic%20tests-68-brightgreen)](#testing)
+[![Version](https://img.shields.io/badge/version-1.35.0-blue)](https://github.com/alisadikinma/gaspol-dev) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Skills](https://img.shields.io/badge/skills-17-orange)](#the-17-skills-organized-by-workflow) [![Agents](https://img.shields.io/badge/agents-5-orange)](#agents) [![Tests](https://img.shields.io/badge/deterministic%20tests-76-brightgreen)](#testing)
 
 ---
 
@@ -22,7 +22,7 @@ You plan a feature carefully. Claude executes it. And then you find:
 - A backend change with nothing to review until the diff lands — too late to say "that's the wrong flow"
 - Green tests, and an app that does not start
 
-**gaspol-dev fixes this.** 16 skills + 4 agents that enforce process discipline, catch placeholders,
+**gaspol-dev fixes this.** 17 skills + 5 agents that enforce process discipline, catch placeholders,
 **run** the checks instead of reading the code, demand a reviewable design before any code, and gate
 completion with evidence — a screenshot and an exit code, never an adjective.
 
@@ -255,7 +255,7 @@ than a pass/fail verdict.
 
 ---
 
-## The 16 skills (organized by workflow)
+## The 17 skills (organized by workflow)
 
 ### Planning
 - **gaspol-brainstorm** — CLAUDE.md-first + KB precedent query (Phase 0.5) + novelty assessment (Phase 1.5) + three-path classification (spike / bounded / architectural)
@@ -276,6 +276,9 @@ than a pass/fail verdict.
 - **gaspol-review** — Tiered review lanes + adversarial refutation + 0–100 confidence rubric with an 80 threshold and an explicit false-positive catalogue
 - **gaspol-finish** — The four-step chain above plus two offers, ledger close, and the publication gate — and reaching it at all is the user's choice
 
+### Quality assurance
+- **gaspol-qa** — Senior QA of the running app: domain rules from `docs/qa/DOMAIN.md`, UX and accessibility review, refuters, permanent rule-tagged tests; never merges
+
 ### Data
 - **gaspol-dbpatch** — Fix data already stored in a database: investigate read-only, report-mode patch script, backup, rehearse on a copy, same-query before/after proof; production only on explicit instruction
 
@@ -290,6 +293,7 @@ than a pass/fail verdict.
 - **code-simplifier** (Sonnet) — Refine for clarity without behaviour change
 - **plan-verifier** (Opus) — **Step-level evidence-based** audit, BLOCKING verdict
 - **spec-reviewer** (Opus) — Verify implementation matches spec exactly
+- **senior-qa** (Opus) — Business-flow and UX review of the running app against DOMAIN.md; dispatched by `gaspol-qa`
 
 ---
 
@@ -429,7 +433,8 @@ Full rules: [`skills/gaspol-verify/rules/anti-ai-slop.md`](skills/gaspol-verify/
 
 | Version | What landed |
 |---|---|
-| **1.34.0** (current) | **Working discipline and fence-aware briefs** — `skills/_shared/working-discipline.md` (Surgical changes, Think before coding) summarised in the session-start hook; `task-brief` and `verification-lint` share one fence rule, and `task-brief` refuses a plan whose unclosed fence hides a phase |
+| **1.35.0** (current) | **Senior QA** — new skill `gaspol-qa` (callable alone, and run by `gaspol-finish` Step 2b) and agent `senior-qa` judge the running app's business flow and UI/UX against an approved `docs/qa/DOMAIN.md` (rule ids, consistency oracles, axe-core accessibility); `domain-lint` checks the contract; findings become permanent rule-tagged tests; `gaspol-brainstorm` offers DOMAIN.md and `gaspol-plan` carries the touched rules into phase Verification (16 → 17 skills, 4 → 5 agents) |
+| 1.34.0 | **Working discipline and fence-aware briefs** — `skills/_shared/working-discipline.md` (Surgical changes, Think before coding) summarised in the session-start hook; `task-brief` and `verification-lint` share one fence rule, and `task-brief` refuses a plan whose unclosed fence hides a phase |
 | **1.33.2** | **Phase log split by wave** — `## Phase log` holds one `### Gelombang <N> — <STATUS>` heading and its own `Phase \| Status \| Commit` table per wave, matching the checklist |
 | **1.33.1** | **Ledger grouped by wave** — `## Ringkasan gelombang` table above `## Checklist`; phases sit under `### Gelombang <N> — <STATUS>` in wave order (not phase-letter order); `## Phase log` gains a leading `Gelombang` column; the separate `## Waves` block is gone |
 | **1.33.0** | **New skill `gaspol-dbpatch`** — fixing data already stored in a database: read-only investigation, one report-by-default patch script (`--apply` writes, one transaction, idempotent, explicit timeout), backup, rehearsal on a copy, before/after evidence with the same query, cause fixed via `gaspol-debug`, production only on explicit instruction (16 → 17 skills) |

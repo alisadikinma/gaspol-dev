@@ -75,6 +75,7 @@ Use the **Skill** tool. When you invoke a skill, its full content is loaded — 
 | Research a library/API/pattern | `gaspol-research` |
 | An architectural decision at a fork | `gaspol-adr` |
 | Fix stored data / data patch | `gaspol-dbpatch` |
+| Check business flow, domain rules and UI/UX of the running app | `gaspol-qa` |
 
 ## Skill Priority (when several could apply)
 

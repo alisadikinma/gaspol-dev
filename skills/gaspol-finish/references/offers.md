@@ -136,3 +136,23 @@ In IDS-8 each of
 the then-six found a real defect, including a skill that had silently stopped loading and a first
 capture that aborted on any fresh machine — a chain that feels slow argues for scoping its
 re-runs, not for dropping a gate that audits the diff.
+
+## What Step 2 gives up (moved from SKILL.md, IDS-25)
+
+A deferred (`[Nanti]`) ticket has no `plan-verifier` pass until Step 2 runs, because
+`gaspol-execute` and `gaspol-auto` no longer run one (IDS-21).
+
+## Fix Loop rationale (moved from SKILL.md, IDS-25)
+
+The cap's number is deliberately not repeated in `gaspol-finish`: a constant copied into two
+skills is a constant that will disagree with itself, which is the same defect as the duplicated
+knowledge pipeline IDS-8 removed. Re-auditing the whole branch after every fix is how IDS-8's
+chain reached roughly eleven agent dispatches, which is why a re-run reads `<SHA>..HEAD` only.
+
+## Step 3 notes (moved from SKILL.md, IDS-25)
+
+Why Step 3 is skipped after a CLEAN Step 2: `plan-verifier` has already read the whole diff
+against the spec and the plan, so a second reader of the same diff spends a full agent pass on
+overlap. Why no Tier 2 here: `gaspol-finish` is one of the two named Tier 1 triggers in the
+`gaspol-review` table, and Tier 2 stays opt-in (a contested finding or an explicit user request),
+not part of this mandatory chain.

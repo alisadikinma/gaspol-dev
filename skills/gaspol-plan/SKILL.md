@@ -230,12 +230,12 @@ that phase** — at least one:
   not know when the phase is done. `verification-lint` (see Execution Waves) enforces this.
 - An unfilled `real data from [specific source]` is generic and is refused.
 
-Read `references/plan-details.md` when you write a phase's Verification block or fill the `**Verification commands:**` block.
+Read `references/plan-details.md` when you write a phase's Verification block or fill the `**Verification commands:**` block. A spec's `## Domain rules touched` goes in per plan-details.md.
 
 ## Execution Waves (MANDATORY)
 
 After writing all phases, and **before** the offer below is presented, compute the schedule, and never hand-schedule it: the same script that checks the fields builds the
-waves, so the table cannot disagree with the plan.
+waves.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}/skills/gaspol-plan/scripts/plan-waves" <plan-file>
