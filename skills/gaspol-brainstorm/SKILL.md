@@ -54,6 +54,7 @@ BEFORE exploring codebase, ALWAYS read CLAUDE.md first.
    `~/.claude/gaspol-config.json`, and continue — the same soft-reference the plugin already applies
    to `ui-ux-pro-max`. Never hardcode a vault path here: this plugin is public and agnostic, and the
    store's location is resolved, never assumed.
+3b. (architectural path) `docs/qa/DOMAIN.md` absent: offer via `AskUserQuestion` to create it once; present, offer an update when the request changes the business flow. Never write it unasked (`skills/_shared/domain-file.md`).
 4. ONLY THEN explore codebase for details NOT covered in CLAUDE.md
 5. Reference CLAUDE.md sections in proposals
 
@@ -275,6 +276,7 @@ Before finalizing:
   glance: when it was written, which ticket, which stage.
 - File starts with a `**Ticket:** <TICKET>` line, then the `## Design` section (from this
   brainstorm).
+- Approved `docs/qa/DOMAIN.md` exists: add `## Domain rules touched` (`skills/_shared/domain-file.md`, Shift-left). Else none.
 - `gaspol-plan` reads this file's `**Ticket:**` field and reuses it — it writes a SEPARATE
   `<TICKET>-<kebab-topic>-plan.md` file; it does not append to this one.
 - **Builder check (before handing off):** the author cannot see the holes in its own spec, so a
