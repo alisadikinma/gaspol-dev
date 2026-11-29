@@ -1,0 +1,288 @@
+#!/usr/bin/env bash
+# domain-lint — is this DOMAIN.md a well-formed domain-rules contract, and which of
+#               its rules does a test directory actually cover? (IDS-25 Phase A)
+#
+# DOMAIN.md is the written-down business rules of a project: each rule one line,
+# each with exactly one source, so a reviewer can tell an industry fact from the
+# owner's say-so. This script reads it deterministically. Whether a rule is TRUE is
+# judgement and stays with the reader; this script checks SHAPE and COVERAGE only.
+#
+# Usage:  domain-lint <DOMAIN.md>
+#         domain-lint --coverage <DOMAIN.md> <tests-dir>...
+#         domain-lint --self-test
+#
+# Contract:
+#   domain-lint <DOMAIN.md>
+#     exit 0  domain-lint: OK — <n> rule(s), status approved — <date>
+#     exit 0  domain-lint: OK — <n> rule(s), status draft        (valid; callers must not BLOCK on a draft)
+#     exit 1  domain-lint: BLOCKING — <problem>                  (one line per problem)
+#     exit 3  domain-lint: UNKNOWN — <why>                       (unreadable, directory, empty)
+#     exit 4  domain-lint: N/A — no DOMAIN.md at <path>          (never a pass)
+#   domain-lint --coverage <DOMAIN.md> <tests-dir>...
+#     exit 0  rule-coverage: <n>/<m> — untested: RULE-3, FLOW-2  (informational, never BLOCKING)
+#     exit 3 / exit 4 as above for the DOMAIN.md argument
+#
+# Rules checked:
+#   - exactly one status line "status: draft" or "status: approved — YYYY-MM-DD"
+#     (a spaced " - " instead of the em dash is also accepted);
+#   - a rule is a line starting "- **RULE-<n>**" or "- **FLOW-<n>**"; IDs unique;
+#   - exactly one source label per rule, on the rule line:
+#     [industry: <url>], [project: <path>], [owner], [owner: <note>];
+#   - [industry: ...] holds an http:// or https:// URL;
+#   - lines inside fenced code blocks are skipped. The fence rule is the one
+#     skills/gaspol-parallel/scripts/task-brief uses: an opener is a run of 3 or more
+#     backticks or tildes after at most 3 spaces; a closer is the same character, at
+#     least as long, followed only by blanks or CR. A fence that never closes would
+#     hide every later rule silently, so it is itself BLOCKING;
+#   - zero rules is BLOCKING (an empty contract reads as "nothing violated").
+#   - --coverage: a rule counts as tested when "@<ID>" followed by a non-digit or the
+#     end of a line appears in any file under the given directories, so @RULE-1 does
+#     not match @RULE-12. Only an approved file counts toward coverage; a draft
+#     prints "rule-coverage: n/a — status draft". Coverage ignores lint problems: it
+#     reports on the rules it can parse.
+#
+# Exit 4 is "not applicable", never a pass: a project with no DOMAIN.md has said
+# nothing about its rules, which is different from having said them correctly.
+#
+# Command output is captured into a variable BEFORE any pipe or grep -q touches it:
+# a producer piped into an early-exiting consumer can SIGPIPE under pipefail and
+# report the producer's signal status (the regression-gate lesson, IDS-14).
+#
+# POSIX awk only (BSD-safe): no match() arrays, no interval expressions, no
+# alternation inside brackets. The file under test is read, never executed or
+# interpolated into a command.
+set -euo pipefail
+
+report() { echo "domain-lint: $*"; }
+
+# The fence rule, copied from task-brief's FENCE_FN. fence_step takes a line with any
+# trailing CR already removed and its line number; it sets the globals fc (open fence
+# character, "" outside), fl (its opener run length), fopen (the line it opened on)
+# and delim (1 when this line opens or closes a fence).
+FENCE_FN='
+function fence_step(l, nr,    sp, rest, ch, n) {
+    delim = 0
+    match(l, /^ */); sp = RLENGTH
+    if (sp > 3) return
+    rest = substr(l, sp + 1)
+    ch = substr(rest, 1, 1)
+    if (ch != "`" && ch != "~") return
+    n = 1
+    while (substr(rest, n + 1, 1) == ch) n++
+    if (n < 3) return
+    if (fc == "") { fc = ch; fl = n; fopen = nr; delim = 1; return }
+    if (ch == fc && n >= fl && substr(rest, n + 1) ~ /^[ \t\r]*$/) { fc = ""; delim = 1 }
+}
+'
+
+# The parser. Prints one record per line, tab-separated:
+#   P<TAB>problem text      a lint problem
+#   R<TAB>ID                a rule id, in file order
+#   S<TAB>draft | approved<TAB>date
+PARSE_AWK='
+BEGIN { fc = ""; nstatus = 0 }
+{
+    line = $0
+    sub(/\r$/, "", line)
+    fence_step(line, NR)
+    if (delim || fc != "") next
+    if (line ~ /^status:/) {
+        nstatus++
+        if (line == "status: draft") { st = "draft"; sd = "" }
+        else if (line ~ /^status: approved (—|-) [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) {
+            st = "approved"; sd = substr(line, length(line) - 9)
+        } else {
+            st = "invalid"; sd = ""
+            printf "P\tline %d: malformed status line (want \"status: draft\" or \"status: approved — YYYY-MM-DD\")\n", NR
+        }
+        next
+    }
+    if (line !~ /^- \*\*(RULE|FLOW)-[0-9]+\*\*/) next
+    rest = substr(line, 3)
+    id = rest
+    sub(/^\*\*/, "", id)
+    sub(/\*\*.*$/, "", id)
+    if (id in seen) printf "P\t%s: duplicate id (first on line %d, again on line %d)\n", id, seen[id], NR
+    else seen[id] = NR
+    print "R\t" id
+
+    t = line
+    n_ind = gsub(/\[industry:/, "&", t)
+    t = line
+    n_proj = gsub(/\[project:/, "&", t)
+    t = line
+    n_own = gsub(/\[owner\]/, "&", t)
+    t = line
+    n_ownn = gsub(/\[owner:/, "&", t)
+    total = n_ind + n_proj + n_own + n_ownn
+    if (total == 0) printf "P\t%s: no source label (want exactly one of [industry: <url>], [project: <path>], [owner], [owner: <note>])\n", id
+    else if (total > 1) printf "P\t%s: %d source labels, want exactly one\n", id, total
+    if (n_ind >= 1) {
+        i = index(line, "[industry:")
+        body = substr(line, i + 10)
+        j = index(body, "]")
+        if (j == 0) printf "P\t%s: [industry: is not closed with ]\n", id
+        else {
+            url = substr(body, 1, j - 1)
+            gsub(/^[ \t]+|[ \t]+$/, "", url)
+            if (url !~ /^https?:\/\/[^ \t]+$/) printf "P\t%s: [industry: ...] must hold an http:// or https:// URL, got \"%s\"\n", id, url
+        }
+    }
+}
+END {
+    if (fc != "") printf "P\tunclosed code fence opened on line %d hides every later line\n", fopen
+    if (nstatus == 0) print "P\tno status line (want \"status: draft\" or \"status: approved — YYYY-MM-DD\")"
+    else if (nstatus > 1) printf "P\t%d status lines, want exactly one\n", nstatus
+    if (nstatus == 1 && st != "invalid") printf "S\t%s\t%s\n", st, sd
+}
+'
+
+# parse_file <path> — checks the path, then fills PARSED with the records.
+# Returns 0 when readable and non-empty; otherwise prints the verdict and returns 3 or 4.
+parse_file() {
+    p_pf="$1"
+    if [ -d "$p_pf" ]; then
+        report "UNKNOWN — $p_pf is a directory, not a DOMAIN.md"
+        return 3
+    fi
+    if [ ! -e "$p_pf" ]; then
+        report "N/A — no DOMAIN.md at $p_pf"
+        return 4
+    fi
+    if [ ! -r "$p_pf" ]; then
+        report "UNKNOWN — $p_pf exists but cannot be read"
+        return 3
+    fi
+    if [ ! -s "$p_pf" ]; then
+        report "UNKNOWN — $p_pf is empty"
+        return 3
+    fi
+    if ! PARSED="$(awk "$FENCE_FN$PARSE_AWK" "$p_pf")"; then
+        report "UNKNOWN — could not parse $p_pf"
+        return 3
+    fi
+    return 0
+}
+
+lint() {
+    parse_file "$1" || return $?
+    problems="$(printf '%s\n' "$PARSED" | grep -E '^P'"$(printf '\t')" | cut -f2- || true)"
+    n_rules="$(printf '%s\n' "$PARSED" | grep -cE '^R'"$(printf '\t')" || true)"
+    if [ "$n_rules" -eq 0 ]; then
+        problems="${problems:+$problems
+}no rules found (want lines starting \"- **RULE-<n>**\" or \"- **FLOW-<n>**\")"
+    fi
+    if [ -n "$problems" ]; then
+        while IFS= read -r pl; do
+            report "BLOCKING — $pl"
+        done <<PROBLEMS
+$problems
+PROBLEMS
+        return 1
+    fi
+    status_rec="$(printf '%s\n' "$PARSED" | grep -E '^S'"$(printf '\t')" | head -1 || true)"
+    st_kind="$(printf '%s' "$status_rec" | cut -f2)"
+    st_date="$(printf '%s' "$status_rec" | cut -f3)"
+    if [ "$st_kind" = "approved" ]; then
+        report "OK — $n_rules rule(s), status approved — $st_date"
+    else
+        report "OK — $n_rules rule(s), status draft"
+    fi
+    return 0
+}
+
+coverage() {
+    domain="$1"; shift
+    if [ "$#" -eq 0 ]; then
+        echo "rule-coverage: UNKNOWN — no tests directory given"
+        return 3
+    fi
+    parse_file "$domain" || return $?
+    for d_cov in "$@"; do
+        if [ ! -d "$d_cov" ]; then
+            echo "rule-coverage: UNKNOWN — $d_cov is not a directory"
+            return 3
+        fi
+    done
+    status_rec="$(printf '%s\n' "$PARSED" | grep -E '^S'"$(printf '\t')" | head -1 || true)"
+    st_kind="$(printf '%s' "$status_rec" | cut -f2)"
+    if [ "$st_kind" = "draft" ]; then
+        echo "rule-coverage: n/a — status draft"
+        return 0
+    fi
+    if [ "$st_kind" != "approved" ]; then
+        echo "rule-coverage: n/a — no valid status line, only an approved DOMAIN.md counts"
+        return 0
+    fi
+    ids="$(printf '%s\n' "$PARSED" | grep -E '^R'"$(printf '\t')" | cut -f2 || true)"
+    total=0
+    tested=0
+    untested=""
+    while IFS= read -r id; do
+        [ -n "$id" ] || continue
+        total=$((total + 1))
+        # Output captured first, then tested for emptiness: no grep -q at the end of a pipe.
+        hits="$(grep -rIlE -- "@$id([^0-9]|\$)" "$@" 2>/dev/null || true)"
+        if [ -n "$hits" ]; then
+            tested=$((tested + 1))
+        else
+            untested="${untested:+$untested, }$id"
+        fi
+    done <<IDS
+$ids
+IDS
+    echo "rule-coverage: $tested/$total — untested: ${untested:-none}"
+    return 0
+}
+
+self_test() {
+    rc_st=0
+    dir_st="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap "rm -rf '$dir_st'" RETURN
+
+    printf 'status: approved — 2026-11-29\n\n- **RULE-1** A. [owner]\n' > "$dir_st/ok.md"
+    printf 'status: draft\n\n- **RULE-1** A.\n' > "$dir_st/bad.md"
+    : > "$dir_st/empty.md"
+
+    set +e
+    "$0" "$dir_st/ok.md" >/dev/null 2>&1; r1=$?
+    "$0" "$dir_st/bad.md" >/dev/null 2>&1; r2=$?
+    "$0" "$dir_st/empty.md" >/dev/null 2>&1; r3=$?
+    "$0" "$dir_st/absent.md" >/dev/null 2>&1; r4=$?
+    set -e
+    [ "$r1" -eq 0 ] || { echo "self-test: valid fixture expected exit 0, got $r1" >&2; rc_st=1; }
+    [ "$r2" -eq 1 ] || { echo "self-test: unlabelled rule expected exit 1, got $r2" >&2; rc_st=1; }
+    [ "$r3" -eq 3 ] || { echo "self-test: empty file expected exit 3, got $r3" >&2; rc_st=1; }
+    [ "$r4" -eq 4 ] || { echo "self-test: absent path expected exit 4, got $r4" >&2; rc_st=1; }
+
+    if [ "$rc_st" -eq 0 ]; then
+        echo "domain-lint --self-test: PASS"
+    fi
+    return "$rc_st"
+}
+
+if [ "${1:-}" = "--self-test" ]; then
+    self_test
+    exit $?
+fi
+
+set +e
+if [ "${1:-}" = "--coverage" ]; then
+    shift
+    if [ "$#" -lt 1 ]; then
+        echo "rule-coverage: UNKNOWN — no DOMAIN.md argument"
+        rc_main=3
+    else
+        coverage "$@"
+        rc_main=$?
+    fi
+elif [ -z "${1:-}" ]; then
+    report "UNKNOWN — no DOMAIN.md argument"
+    rc_main=3
+else
+    lint "$1"
+    rc_main=$?
+fi
+set -e
+exit "$rc_main"
