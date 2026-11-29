@@ -40,6 +40,28 @@ mk_repo "$TMP/c"; (cd "$TMP/c" && print z > src/b.ts && git add -A && git commit
 
 [ "$(gate "$TMP/a" "$TMP/ask.jsonl")" = 0 ] && pass "question mid-work -> passes" || fail "question mid-work blocked"
 
+# IDS-26: a ledger whose last line ends "NEXT: DONE" is a closed ticket. A later,
+# unticketed commit must not demand that it be updated (seen 2026-11-29: e033f7f was
+# blocked twice over PROGRESS-IDS-24.md, closed weeks earlier).
+mk_repo "$TMP/e"; print -r -- "- merged — NEXT: DONE" >> "$TMP/e/.gaspol/progress/PROGRESS-T-1.md"
+touch -t 202601010000 "$TMP/e/.gaspol/progress/PROGRESS-T-1.md"
+(cd "$TMP/e" && print z > src/b.ts && git add -A && git commit -qm chore)
+[ "$(gate "$TMP/e" "$TMP/done.jsonl")" = 0 ] && pass "closed ledger + later commit -> passes" || fail "closed ledger blocked: $(cat "$TMP/err")"
+
+# ...but an OPEN ledger still counts even when a closed one is newer on disk.
+mk_repo "$TMP/f"; touch -t 202601010000 "$TMP/f/.gaspol/progress/PROGRESS-T-1.md"
+(cd "$TMP/f" && print z > src/b.ts && git add -A && git commit -qm feat \
+  && print -r -- "- merged — NEXT: DONE" > .gaspol/progress/PROGRESS-T-2.md)
+touch -t 202601010000 "$TMP/f/.gaspol/progress/PROGRESS-T-1.md"
+[ "$(gate "$TMP/f" "$TMP/done.jsonl")" = 2 ] && grep -q "PROGRESS-T-1.md" "$TMP/err" \
+  && pass "stale open ledger blocks even behind a newer closed one" || fail "open ledger missed: $(cat "$TMP/err")"
+
+# Closed ledger only, uncommitted work: still blocked, and the reason does not
+# tell you to update the closed ledger.
+mk_repo "$TMP/g"; print -r -- "- merged — NEXT: DONE" >> "$TMP/g/.gaspol/progress/PROGRESS-T-1.md"; print y >> "$TMP/g/src/a.ts"
+[ "$(gate "$TMP/g" "$TMP/done.jsonl")" = 2 ] && ! grep -q "perbarui .gaspol/progress/PROGRESS-T-1.md" "$TMP/err" \
+  && pass "closed ledger + uncommitted -> blocked, no ledger demand" || fail "closed+dirty: $(cat "$TMP/err")"
+
 mkdir -p "$TMP/d"; (cd "$TMP/d" && git init -q && print x > f && git add -A && git -c user.email=t@t -c user.name=t commit -qm i && print y >> f)
 [ "$(gate "$TMP/d" "$TMP/done.jsonl")" = 0 ] && pass "repo without gaspol ledger -> passes" || fail "repo without ledger blocked"
 
