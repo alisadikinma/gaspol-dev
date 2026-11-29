@@ -62,8 +62,41 @@ grep -qF -- '0 placeholders → proceed to Step 2b' "$SKILL" \
     || fail "Step 2's CLEAN branch does not hand off to Step 2b"
 grep -qF -- '[x] Step 2b gaspol-qa: PASS (or N/A / not run, reason named)' "$SKILL" \
     || fail "the Verify Chain Complete status block has no Step 2b row"
-has 'continue to Step 3'
+# The whole bullet, as one sentence: a bare 'continue to Step 3' also matches the PASS bullet, so
+# flipping this bullet to "stop and ask" would otherwise pass (review round 1, item 4).
+has '`senior-qa: N/A — <reason>` or `senior-qa: not run — <reason>` — continue to Step 3. A not-run is recorded, never counted as passed.'
 note "N/A and not run continue, a not-run is not counted as passed"
+
+echo "test-finish-senior-qa: Step 2b is mandatory and reachable from every side (review round 1)..."
+# Whole-file pins over a whitespace-normalised copy of the skill and of the offers reference.
+ALL="$(mktemp)"; REF="$(mktemp)"
+trap 'rm -f "$SEC" "$ALL" "$REF"' EXIT
+tr '\n' ' ' < "$SKILL" | tr -s ' \t' ' ' > "$ALL"
+tr '\n' ' ' < "$REPO_ROOT/skills/gaspol-finish/references/offers.md" | tr -s ' \t' ' ' > "$REF"
+hasf() { grep -qF -- "$1" "$ALL" || fail "gaspol-finish does not carry: $1"; }
+hasr() { grep -qF -- "$1" "$REF" || fail "references/offers.md does not carry: $1"; }
+hasf 'Step 2b (`gaspol-qa`) is also mandatory; it is numbered 2b so the four step numbers stay fixed.'
+hasf 'skip this step with documented reason and go to Step 2b.'
+hasf 'Step 2b does not run either.'
+hasf '**If gaspol-qa (Step 2b) is BLOCKING**, the chain is incomplete — fix, then re-run from Step 2b.'
+hasf 'gaspol-qa (Step 2b), review (Tier 1), sync-docs. All four mandatory steps plus Step 2b, and never'
+note "mandatory sentence, no-plan hand-off, Step 2 BLOCKING stops 2b, chain-complete BLOCKING line, red flags list"
+
+echo "test-finish-senior-qa: a Step 2b fix re-runs the cheap check and voids Step 2's skip..."
+has 'First run `gaspol-verify` Layer 1 again (cheap before expensive).'
+has "Fix commits change HEAD, so Step 2's CLEAN no longer counts for Step 3's skip."
+note "Layer 1 first; Step 2's CLEAN no longer feeds Step 3's skip"
+
+echo "test-finish-senior-qa: the moved prose is still reachable from the body..."
+hasf 'what Steps 1 and 4 ensure,'
+hasf 'why Step 4 is evidence-gated,'
+hasf 'and the section "What Step 2 gives up".'
+hasf '(why: offers.md "Fix Loop rationale")'
+hasf '(why: offers.md "Step 3 notes")'
+hasr '## What Step 2 gives up'
+hasr '## Fix Loop rationale'
+hasr '## Step 3 notes'
+note "pointer topic list restored; every moved section exists in offers.md"
 
 echo "test-finish-senior-qa: BLOCKING stops the chain..."
 has '`— regression <ids>`'
@@ -90,7 +123,7 @@ note "$bytes bytes <= 18000"
 if [ -z "${GASPOL_FINISH_NO_MUTATE:-}" ]; then
     echo "test-finish-senior-qa: mutation pass — every mutation must make the pins above FAIL..."
     MDIR="$(mktemp -d)"
-    trap 'rm -f "$SEC"; rm -rf "$MDIR"' EXIT
+    trap 'rm -f "$SEC" "$ALL" "$REF"; rm -rf "$MDIR"' EXIT
 
     # mutate <name> <from> <to> — one planted defect in a temp copy of the skill.
     mutate() {
@@ -111,9 +144,20 @@ PYMUT
         echo "  ok — killed: $name"
     }
 
+    # delete_section <name> — remove the whole Step 2b section (heading to the next '### ').
+    delete_section() {
+        local name="$1"
+        awk '/^### Step 2b: / {skip=1; next} skip && /^### / {skip=0} !skip {print}' "$SKILL" > "$MDIR/SKILL.md"
+        cmp -s "$SKILL" "$MDIR/SKILL.md" && fail "delete '$name': nothing was deleted (the section is not there)"
+        if GASPOL_FINISH_NO_MUTATE=1 GASPOL_FINISH_SKILL="$MDIR/SKILL.md" bash "${BASH_SOURCE[0]}" >/dev/null 2>&1; then
+            fail "mutation SURVIVED (the pins do not bite): $name"
+        fi
+        echo "  ok — killed: $name"
+    }
+
     # position: Step 2b moved after Step 3 (heading text swapped)
     mutate 'Step 2b renamed Step 3b (position)'  '### Step 2b: ' '### Step 3b: '
-    mutate 'Step 2b removed'                     '### Step 2b: ' '### Step 2c: '
+    delete_section 'Step 2b section deleted entirely'
     # invocation
     mutate 'gaspol-qa invocation dropped'        'Invoke `gaspol-qa`' 'Consider the QA'
     mutate 'final line not read'                 'its final `senior-qa:` ledger line' 'any ledger line'
@@ -134,6 +178,20 @@ PYMUT
     mutate 'N/A loses its reason'                '`senior-qa: N/A — <reason>`' '`senior-qa: N/A`'
     mutate 'Step 2 CLEAN skips Step 2b'          '0 placeholders → proceed to Step 2b' '0 placeholders → proceed to Step 3'
     mutate 'status block drops Step 2b'          '[x] Step 2b gaspol-qa: PASS (or N/A / not run, reason named)' ''
+    # review round 1
+    mutate 'not-run bullet flipped to stop'      '`senior-qa: not run — <reason>` — continue to Step 3.' '`senior-qa: not run — <reason>` — stop and ask.'
+    mutate 'Step 2b no longer mandatory'         'Step 2b (`gaspol-qa`) is also mandatory; it is numbered 2b so the four step numbers stay fixed.' ''
+    mutate 'no-plan skip goes to Step 3'         'skip this step with documented reason and go to Step 2b.' 'skip this step with documented reason.'
+    mutate 'Step 2 BLOCKING lets 2b run'         'Step 2b does not run either.' ''
+    mutate 'chain-complete BLOCKING line gone'   '**If gaspol-qa (Step 2b) is BLOCKING**, the chain is incomplete — fix, then re-run from Step 2b.' ''
+    mutate 'red flags omit gaspol-qa'            'gaspol-qa (Step 2b), review (Tier 1), sync-docs. All four mandatory steps plus Step 2b, and never' 'review (Tier 1), sync-docs. All four mandatory steps, and never'
+    mutate 'Layer 1 not re-run after a 2b fix'   'First run `gaspol-verify` Layer 1 again (cheap before expensive).' ''
+    mutate 'Step 2 CLEAN still feeds Step 3 skip' "Fix commits change HEAD, so Step 2's CLEAN no longer counts for Step 3's skip." ''
+    mutate 'pointer drops Steps 1 and 4'          'what Steps 1 and 4 ensure,' ''
+    mutate 'pointer drops the evidence gate'     'why Step 4 is evidence-gated,' ''
+    mutate 'moved section not named'             'and the section "What Step 2 gives up".' '.'
+    mutate 'fix-loop rationale pointer dropped'  '(why: offers.md "Fix Loop rationale")' ''
+    mutate 'step 3 notes pointer dropped'        '(why: offers.md "Step 3 notes")' ''
 fi
 
 echo "PASS: test-finish-senior-qa (Step 2b present and ordered, gaspol-qa invoked, BLOCKING stops, PASS reuse guarded, not-run never a pass)"

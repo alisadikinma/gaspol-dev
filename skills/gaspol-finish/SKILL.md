@@ -32,11 +32,12 @@ Finishing is not just merging. It is the final quality gate that ensures the wor
 
 Before presenting any options, complete this chain **in order, all four steps**. Do not skip
 steps. None of the four is optional or conditional on the diff's contents.
+Step 2b (`gaspol-qa`) is also mandatory; it is numbered 2b so the four step numbers stay fixed.
 
 One further check — the built-in `/security-review` — is **offered** after
 step 4 rather than run automatically. See *The Offers* below.
 
-Read `references/offers.md` when you need the rationale or command detail this file omits (Step 0 history, `/security-review` rationale, the mutation-harness rule, Option 2-4 commands, Post-Finish Summary).
+Read `references/offers.md` when you need the rationale or command detail this file omits: Step 0 history, what Steps 1 and 4 ensure, why `/security-review` left the chain, why Step 4 is evidence-gated, the mutation-harness rule, Option 2-4 commands, the Post-Finish Summary format, and the section "What Step 2 gives up".
 
 
 ### Step 1: Run gaspol-verify (all 4 layers)
@@ -94,11 +95,11 @@ For BLOCKING, use AskUserQuestion to present per-issue resolution:
 
 **Anti-hallucination spot-check (mandatory):** After plan-verifier reports, sample 3 random FOUND items and Read the quoted file:line to verify quote accuracy. Fabricated quotes → auto-downgrade to MISSING + re-evaluate verdict.
 
-If no plan exists (ad-hoc implementation), skip this step with documented reason.
+If no plan exists (ad-hoc implementation), skip this step with documented reason and go to Step 2b.
 
 **If plan-verifier returned BLOCKING**, return to execute/fix the issues, then re-run
 plan-verifier. Do NOT proceed to Step 3 — don't waste a review pass on code that's about to
-change. **The re-run is bounded and scoped — see The Fix Loop below.**
+change. Step 2b does not run either. **The re-run is bounded and scoped — see The Fix Loop below.**
 
 ### Step 2b: Run gaspol-qa -- BLOCKING on a surviving finding
 
@@ -106,22 +107,18 @@ Part of the chain, between Step 2 and Step 3. Invoke `gaspol-qa` and read its fi
 
 - `senior-qa: PASS @ <sha>` — continue to Step 3. Reuse a recorded PASS only when its `<sha>` equals `git rev-parse HEAD` and `git status --porcelain` prints nothing; otherwise run `gaspol-qa` again.
 - `senior-qa: N/A — <reason>` or `senior-qa: not run — <reason>` — continue to Step 3. A not-run is recorded, never counted as passed.
-- `senior-qa: BLOCKING @ <sha> — <ids>` (also `— regression <ids>` and `— regression <ids>; <ids>`) — back to fixing via `skills/_shared/fix-loop.md`; do not proceed to Step 3. Re-run Step 2b after the fix.
+- `senior-qa: BLOCKING @ <sha> — <ids>` (also `— regression <ids>` and `— regression <ids>; <ids>`) — back to fixing via `skills/_shared/fix-loop.md`; do not proceed to Step 3. Re-run Step 2b after the fix. First run `gaspol-verify` Layer 1 again (cheap before expensive). Fix commits change HEAD, so Step 2's CLEAN no longer counts for Step 3's skip.
 
 ### Step 3: Run gaspol-review AT TIER 1 -- BLOCKING on any surviving Critical finding
 
 **Skip this step when Step 2 returned CLEAN for the current HEAD and the user did not ask for a
-review.** `plan-verifier` has already read the whole diff against the spec and the plan; a second
-reader of the same diff spends a full agent pass on overlap. Record
+review.** Record
 `gaspol-review: skipped — plan-verifier CLEAN @ \`<sha>\`` in the ledger. This step is mandatory
 when Step 2 was skipped because there is no plan (nothing else read the diff) or when the user asks.
 
 Otherwise run `gaspol-review`, dispatched at **Tier 1** per its own Step 2 tiered-dispatch table
 (`skills/gaspol-review/SKILL.md`): Tier 0 (`agents/code-reviewer.md`, 1 call) plus the
-`plan-artifact-reviewer.md` lane (2 agent calls total, run concurrently). `gaspol-finish` is one
-of the two named Tier 1 triggers in that table — do NOT escalate to Tier 2 from this call site;
-Tier 2 stays opt-in (contested finding or explicit user request), not part of this mandatory
-chain.
+`plan-artifact-reviewer.md` lane (2 agent calls total, run concurrently). Do NOT escalate to Tier 2 from this call site (why: offers.md "Step 3 notes").
 
 Findings must clear gaspol-review's own Step 2.5 adversarial refutation before they count.
 
@@ -181,15 +178,11 @@ What it means at each of the gates above:
 - **The round cap applies per gate.** A round is one fix plus one scoped re-review. Early
   rounds resume the fixer that already has the context; later ones dispatch fresh, one model
   tier above. The final round **adjudicates** the still-open findings against the plan and
-  continues — stop and ask the user only when every path forward is a guess. **The cap's number
-  is deliberately not repeated here**: a constant copied into two skills is a constant that will
-  disagree with itself, which is the same defect as the duplicated knowledge pipeline IDS-8
-  removed. Read it in the shared file.
+  continues — stop and ask the user only when every path forward is a guess. The cap's number
+  lives only in the shared file (why: offers.md "Fix Loop rationale").
 - **When a gate returns BLOCKING, record the SHA that verdict saw** — the HEAD it actually
   audited. Whatever re-runs a gate scopes to that SHA: the re-review reads `<SHA>..HEAD`, the
-  fix diff and nothing else. Re-auditing the whole branch after every fix is how IDS-8's chain
-  reached roughly eleven agent dispatches.
-- **Cheap before expensive, every round.** `gaspol-verify` Layer 1's deterministic checks run
+  fix diff and nothing else.- **Cheap before expensive, every round.** `gaspol-verify` Layer 1's deterministic checks run
   again before each fix round's dispatch — before dispatching any agent. Adding an exemption to a gate means adding its attack row to the mutation harness
   **first**, and watching it fail. In THIS repository that harness is
   `tests/ticket-scripts/test-gate-mutations.sh`. **Never go looking for a checker to run** — a
@@ -220,6 +213,8 @@ Offers:
 
 **If plan-verifier (step 2) returned BLOCKING**, the chain is incomplete. Do NOT present options.
 Return to execute/fix the issues, then re-run from Step 2.
+
+**If gaspol-qa (Step 2b) is BLOCKING**, the chain is incomplete — fix, then re-run from Step 2b.
 
 **If gaspol-review (step 3) is BLOCKING**, the chain is incomplete. Fix, re-run gaspol-review, and
 do not proceed to step 4 until clean.
@@ -353,7 +348,7 @@ After executing the chosen option, provide a summary.
 ## Red Flags
 
 1. **Never merge with failing tests** -- Fix the tests first. No exceptions.
-2. **Never skip the verification chain** -- verify, plan-check, review (Tier 1), sync-docs. All four mandatory steps, and never record an offer that was declined as one that passed.
+2. **Never skip the verification chain** -- verify, plan-check, gaspol-qa (Step 2b), review (Tier 1), sync-docs. All four mandatory steps plus Step 2b, and never record an offer that was declined as one that passed.
 3. **Never force-push without explicit user request** -- Force-push rewrites history and can destroy others' work.
 4. **Never merge without knowing the base branch** -- Merging into the wrong branch causes cascading problems.
 5. **Never discard without typed confirmation** -- Accidental discards destroy work permanently.
