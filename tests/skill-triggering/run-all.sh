@@ -15,6 +15,7 @@ SKILLS=(
     "gaspol-plan"
     "gaspol-review"
     "gaspol-worktree"
+    "gaspol-qa"
 )
 # NOTE: gaspol-adr is a SECOND-ORDER skill (the pattern-capture skill was deleted in IDS-21)
 # (auto-triggered downstream by execute/finish/plan/verify). A cold naive

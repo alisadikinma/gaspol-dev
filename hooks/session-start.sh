@@ -32,6 +32,7 @@ ROUTING — match the user's intent, invoke BEFORE acting:
   research a lib / API / pattern .............. gaspol-research
   architectural decision ...................... gaspol-adr
   fix stored data / data patch ................ gaspol-dbpatch
+  QA business flow / UX review ................ gaspol-qa
 
 REMINDERS:
   • Read the target project's CLAUDE.md FIRST before exploring its codebase.
