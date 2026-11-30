@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-fix-loop.sh — asserts the five-round fix loop with model escalation (IDS-6 A3)
+# test-fix-loop.sh — asserts the two-round fix loop with model escalation (IDS-6 A3)
 # and the scoped re-review against FIX_BASE (IDS-6 A4).
 #
 # A loop that survives three resumes usually means the implementer cannot see its
@@ -23,20 +23,18 @@ lacks(){ grep -qi -- "$2" "$1" && fail "$3"; return 0; }
 
 echo "test-fix-loop: checking the round structure..."
 
-has "$LOOP" "five rounds" \
-    "expected the fix-loop rule to define five fix rounds"
-has "$LOOP" "rounds 1-3" \
-    "expected the fix-loop rule to describe rounds 1-3"
-has "$LOOP" "resume the .*fixer" \
-    "expected the fix-loop rule to resume the original implementer for rounds 1-3"
-has "$LOOP" "rounds 4-5" \
-    "expected the fix-loop rule to describe rounds 4-5 escalation"
-has "$LOOP" "one model tier above" \
-    "expected the fix-loop rule to escalate the model tier at round 4"
+has "$LOOP" "two rounds maximum" \
+    "expected the fix-loop rule to define two fix rounds (IDS-27)"
+has "$LOOP" "Round 1 — resume the fixer" \
+    "expected round 1 to resume the original fixer"
+has "$LOOP" "Round 2 — only for findings that are still open" \
+    "expected round 2 to cover only open findings"
+has "$LOOP" "one model tier" \
+    "expected the fix-loop rule to escalate the model tier at round 2"
 has "$LOOP" "fresh fixer" \
-    "expected the fix-loop rule to dispatch a fresh implementer at rounds 4-5"
+    "expected the fix-loop rule to dispatch a fresh fixer at round 2"
 
-echo "test-fix-loop: checking the round-5 breaker..."
+echo "test-fix-loop: checking the round-2 breaker..."
 
 has "$LOOP" "adjudicate" \
     "expected the fix-loop rule to adjudicate open findings when the breaker trips, rather than looping forever"

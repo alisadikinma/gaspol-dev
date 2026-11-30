@@ -142,16 +142,21 @@ re-runs, not for dropping a gate that audits the diff.
 A deferred (`[Nanti]`) ticket has no `plan-verifier` pass until Step 2 runs, because
 `gaspol-execute` and `gaspol-auto` no longer run one (IDS-21).
 
-## Fix Loop rationale (moved from SKILL.md, IDS-25)
+## Fix Loop rationale (rewritten in IDS-27)
 
 The cap's number is deliberately not repeated in `gaspol-finish`: a constant copied into two
-skills is a constant that will disagree with itself, which is the same defect as the duplicated
-knowledge pipeline IDS-8 removed. Re-auditing the whole branch after every fix is how IDS-8's
-chain reached roughly eleven agent dispatches, which is why a re-run reads `<SHA>..HEAD` only.
+skills is a constant that will disagree with itself. It is in `fix-loop.md` (the rule) and in
+`gate-budget` (the count).
+
+Until IDS-27 each gate had its own cap, and a recorded result was valid only while its SHA equalled
+HEAD. Any commit, even a one-class style fix, made every earlier result stale. On one consumer
+ticket that produced seven `plan-verifier` passes, repeated full suites and two Senior QA runs.
+The chain now reads one frozen HEAD, fixes one batch, and runs the full suite once on the final
+code. What it gives up: `plan-verifier` and the Senior QA do not read the fix batch.
 
 ## Step 3 notes (moved from SKILL.md, IDS-25)
 
-Why Step 3 is skipped after a CLEAN Step 2: `plan-verifier` has already read the whole diff
+Why Step 3 is skipped after Step 2 ran: `plan-verifier` has already read the whole diff
 against the spec and the plan, so a second reader of the same diff spends a full agent pass on
 overlap. Why no Tier 2 here: `gaspol-finish` is one of the two named Tier 1 triggers in the
 `gaspol-review` table, and Tier 2 stays opt-in (a contested finding or an explicit user request),

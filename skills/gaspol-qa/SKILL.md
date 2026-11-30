@@ -123,6 +123,19 @@ Read the exit code from Step 1.
 
 ### Step 5: Dispatch the Senior QA
 
+Count the run first, from inside `gaspol-finish` and standalone alike. With no ticket, use the
+branch name with `/` replaced by `-`.
+
+```bash
+: "${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is unset}"
+"$CLAUDE_PLUGIN_ROOT/skills/gaspol-finish/scripts/gate-budget" spend <TICKET> senior-qa
+```
+
+Exit 1: do not dispatch. Use the recorded `senior-qa:` line, or record
+`senior-qa: not run — budget used`. Exit 3: STOP and ask. When the owner invokes `gaspol-qa`
+directly and the budget is used, that request is the approval: pass
+`--owner "owner invoked gaspol-qa"`. A call from `gaspol-finish` never does.
+
 Dispatch `gaspol-dev:senior-qa` with `model: "opus"` (`model-tier: judge`):
 
 ```text
@@ -162,6 +175,10 @@ has ruled. A BUSINESS finding or a UX-4 finding that survives blocks. Write ONE 
 - A finding survived, pre-run not red: `senior-qa: BLOCKING @ <sha> — <ids>`, where `<ids>` are the
   rule ids and any `UX-<screen>-<n>` ids.
 - Neither: the run passed.
+
+The refuter also rules whether the defect exists at `BASE`. `PRE-EXISTING`, with the unchanged code
+quoted as proof, never blocks: append it to `## Utang terbuka` and tell the owner as
+`skills/_shared/fix-loop.md` says. No proof means it is not pre-existing.
 
 `CONFLICT`, `ORACLE-<kind>`, `PROPOSED`, UX-3 and UX 0 to 2 never block.
 
@@ -221,9 +238,15 @@ Standalone, the same lines are recorded. No ledger (no ticket): print the result
 That covers every ledger line and the `## Utang terbuka` append, and no ledger is invented for it.
 This skill never merges, never pushes and never closes the browser. The only commits it makes are the writer's test files and an approved `DOMAIN.md` rule.
 
-### Step 10: Re-run after a fix
+### Step 10: After a fix, check only what failed
 
-After BLOCKING and a fix, run the steps again with this scope. The failed ids plus the rules touched by `<sha>..HEAD`.
-The failed ids are every id on both sides of the `;` in the BLOCKING line. `<sha>` is the one in that line. The `<ids>` list mixes `RULE-<n>`, `FLOW-<n>` and
-`UX-<screen>-<n>`; never assume every id is a RULE. A `UX-<screen>-<n>` id re-checks that screen. The
-domain pre-run still runs whole. The round cap is in `skills/_shared/fix-loop.md`.
+The failed ids are every id on both sides of the `;` in the BLOCKING line. The `<ids>` list mixes
+`RULE-<n>`, `FLOW-<n>` and `UX-<screen>-<n>`; never assume every id is a RULE. After the fix, the
+orchestrator repeats each failed id's own steps **once** in the open window, and runs only the
+domain tests tagged with a failed RULE. Never dispatch the agent again, and never a new refuter. A new problem seen
+on the way is recorded in `## Utang terbuka`; it does not block.
+
+Every failed id is closed: record `senior-qa: PASS @ <sha> — rechecked <ids>`. One is still open:
+keep the BLOCKING line and follow `skills/_shared/fix-loop.md`, which holds the round cap. The
+check could not run (for example, the browser closed): record
+`senior-qa: not run — recheck of <ids>: <reason>`, never a pass; the ids stay open.

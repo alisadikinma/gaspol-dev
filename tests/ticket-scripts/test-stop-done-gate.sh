@@ -65,6 +65,40 @@ mk_repo "$TMP/g"; print -r -- "- merged — NEXT: DONE" >> "$TMP/g/.gaspol/progr
 mkdir -p "$TMP/d"; (cd "$TMP/d" && git init -q && print x > f && git add -A && git -c user.email=t@t -c user.name=t commit -qm i && print y >> f)
 [ "$(gate "$TMP/d" "$TMP/done.jsonl")" = 0 ] && pass "repo without gaspol ledger -> passes" || fail "repo without ledger blocked"
 
+# IDS-27: a status report is not a "done" claim. One ticket was blocked 27 times, 14 of them on a
+# message that said the work was NOT finished. Each block costs a whole extra turn.
+n=0
+for txt in "**ABS-12 belum selesai.** Agen masih menulis tes." \
+           "Phase A selesai dan di-commit. Phase B sedang dikerjakan agen." \
+           "Pemeriksaan masih berjalan. Yang sudah selesai: lint." \
+           "Saya akan dapat kabar saat build selesai." \
+           "Pekerjaan belum benar-benar selesai." \
+           "Saya tidak menyatakan T-1 selesai." \
+           "This is not done yet." "The suite is still running; lint completed."; do
+  n=$((n+1)); tx "$TMP/neg$n.jsonl" "$txt"
+  [ "$(gate "$TMP/a" "$TMP/neg$n.jsonl" "neg$n-$$")" = 0 ] && pass "not a claim: $txt" || fail "status report blocked: $txt"
+done
+# Positive controls: a real claim still blocks, also next to a negated detail.
+for txt in "Semua selesai. Belum ada push." "Fitur selesai, tidak ada error." "All done, no failures." \
+           "Tidak ada error, semua selesai."; do
+  n=$((n+1)); tx "$TMP/pos$n.jsonl" "$txt"
+  [ "$(gate "$TMP/a" "$TMP/pos$n.jsonl" "pos$n-$$")" = 2 ] && pass "still a claim: $txt" || fail "real claim passed: $txt"
+done
+
+# Already continuing because of a Stop hook: never block the answer to a block.
+r=$(printf '{"cwd":"%s","transcript_path":"%s","session_id":"act%s","stop_hook_active":true}' "$TMP/a" "$TMP/done.jsonl" $RANDOM \
+  | zsh "$GATE" >/dev/null 2>&1; print $?)
+[ "$r" = 0 ] && pass "stop_hook_active -> passes" || fail "blocked twice in a row"
+
+# Another ticket's ledger is not demanded: HEAD names T-2, and only T-1 is open.
+mk_repo "$TMP/h"; touch -t 202601010000 "$TMP/h/.gaspol/progress/PROGRESS-T-1.md"
+(cd "$TMP/h" && print z > src/b.ts && git add -A && git commit -qm "chore: ticket counter T-2")
+[ "$(gate "$TMP/h" "$TMP/done.jsonl")" = 0 ] && pass "HEAD names T-2 -> T-1 ledger not demanded" || fail "foreign ledger demanded: $(cat "$TMP/err")"
+# The branch's own ledger still counts, and UTF-8 is not a ticket.
+mk_repo "$TMP/i"; touch -t 202601010000 "$TMP/i/.gaspol/progress/PROGRESS-T-1.md"
+(cd "$TMP/i" && git checkout -qb t-1-work && print z > src/b.ts && git add -A && git commit -qm "feat: UTF-8 names")
+[ "$(gate "$TMP/i" "$TMP/done.jsonl")" = 2 ] && pass "branch t-1-work -> stale T-1 ledger still blocks" || fail "own ledger missed"
+
 mkdir -p "$TMP/nogit"
 [ "$(gate "$TMP/nogit" "$TMP/done.jsonl")" = 0 ] && pass "cwd outside git -> passes" || fail "non-git cwd blocked"
 [ "$(print 'not json' | zsh "$GATE" >/dev/null 2>&1; print $?)" = 0 ] && pass "garbage stdin -> passes" || fail "garbage stdin blocked"

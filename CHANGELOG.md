@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.36.0] - 2026-12-01
+
+### Fixed
+- The finish chain did not end (IDS-27). Any commit made every gate result stale, and the cap was per gate,
+  so each fix reopened the others. Each agent gate now runs once per ticket, all findings are fixed in one
+  batch, and the fix loop has two rounds for the whole ticket.
+- The full suite runs once on the final code. A passing result is reused while no code has changed.
+- `plan-verifier` blocks only on MISSING, DROPPED, placeholders, and absent or wrong behaviour.
+- The Senior QA no longer blocks on defects that exist at the base commit, and after a fix only the failed
+  ids are checked.
+- `gaspol-verify` no longer reruns everything after one failure, and no longer treats "the user is in a
+  hurry" as an excuse to override. When the owner says stop, the checks stop and are recorded as not run.
+- `gaspol-parallel` no longer runs the end-of-ticket gates before `gaspol-finish` does.
+- The Stop hook treated "belum selesai" and "not done yet" as a claim, asked for another ticket's ledger,
+  and could block twice in a row.
+
+### Added
+- `skills/gaspol-finish/scripts/gate-budget`: `spend` counts the expensive gates per ticket, `fresh` decides
+  whether a full-suite result can be reused, and `show` prints the record.
+
+### Not closed
+- The gates do not read the fix batch. An agent that never calls `spend` is not counted.
+- The token saving is not measured yet.
+
 ## [1.35.0] - 2026-11-29
 
 ### Added

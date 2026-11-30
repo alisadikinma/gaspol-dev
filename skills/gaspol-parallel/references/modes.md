@@ -41,5 +41,5 @@ This skill works with:
 - **gaspol-debug**: Identifies independent failure domains to dispatch (mode: independent-domains)
 - **gaspol-tdd**: Each dispatched agent follows TDD independently
 - **gaspol-review**: Provides the code-reviewer template for quality review
-- **plan-verifier** agent: Blocking final audit (mode: plan-phases)
+- **plan-verifier** agent: Not run here; `gaspol-finish` owns it
 - **gaspol-finish**: Finalizes the work after all tasks complete

@@ -38,6 +38,7 @@ DIRECT=(
     skills/gaspol-verify/scripts/ledger-gate
     skills/gaspol-verify/scripts/domain-lint
     skills/gaspol-verify/scripts/model-gate
+    skills/gaspol-finish/scripts/gate-budget
     skills/gaspol-plan/scripts/plan-waves
     skills/gaspol-plan/scripts/verification-lint
     skills/gaspol-brainstorm/visual-companion/scripts/start-server.sh

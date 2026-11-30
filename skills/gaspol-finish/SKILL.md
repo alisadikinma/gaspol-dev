@@ -34,86 +34,80 @@ Before presenting any options, complete this chain **in order, all four steps**.
 steps. None of the four is optional or conditional on the diff's contents.
 Step 2b (`gaspol-qa`) is also mandatory; it is numbered 2b so the four step numbers stay fixed.
 
-One further check — the built-in `/security-review` — is **offered** after
-step 4 rather than run automatically. See *The Offers* below.
+**Collect, then fix once.** Steps 2, 2b and 3 read the same code. Do not fix between them: put
+every finding in one list. Then run one fix batch, then Step 4, then the Final Run. A BLOCKING
+verdict blocks the **merge options**, not the next step.
+
+**Every expensive gate is counted per ticket.** Immediately before it starts, run the matching
+`spend`. With no ticket, use the branch name with `/` replaced by `-`.
+
+```bash
+: "${CLAUDE_PLUGIN_ROOT:?set by Claude Code}"
+"$CLAUDE_PLUGIN_ROOT/skills/gaspol-finish/scripts/gate-budget" spend <TICKET> plan-verifier
+```
+
+Gate names: `spend <TICKET> plan-verifier` (Step 2), `spend <TICKET> senior-qa` (inside
+`gaspol-qa`), `spend <TICKET> review` (Step 3), `spend <TICKET> fix-round` (each round) and
+`spend <TICKET> full-suite` (the Final Run).
+
+- exit 0: run the gate.
+- exit 1: **do not run it.** Use its recorded result, or record `not run — budget used`, and go on.
+- exit 3 is UNKNOWN: STOP and ask.
+
+Only an explicit owner request for one more run permits `--owner "<their words>"`. Never offer it
+and never write it on your own. When the owner says stop, obey `skills/_shared/fix-loop.md`.
 
 Read `references/offers.md` when you need the rationale or command detail this file omits: Step 0 history, what Steps 1 and 4 ensure, why `/security-review` left the chain, why Step 4 is evidence-gated, the mutation-harness rule, Option 2-4 commands, the Post-Finish Summary format, and the section "What Step 2 gives up". A `[Nanti]` ticket has no `plan-verifier` pass until Step 2 runs.
 
 
 ### Step 1: Run gaspol-verify (all 4 layers)
 
-Invoke `gaspol-verify` now. This step is the only owner of the full suite: `gaspol-execute` and
-`gaspol-auto` hand off here and run no end-of-ticket gate of their own (IDS-21).
-
-After a pass, append `verified: PASS @ \`<sha>\`` to the ledger `## Log` (SHA from
-`git rev-parse HEAD`, always backticked, per the v1.29.2 convention).
-
-**Reuse on a later entry** (for example after `[Nanti]`): a recorded line is reused ONLY when its
-`<sha>` equals `git rev-parse HEAD` AND `git status --porcelain` prints nothing. Same SHA means
-the code is byte-identical to what was verified, so a second run proves nothing new and costs a
-full suite. Read the line from the ledger; never accept it from memory. A missing or unreadable
-ledger, a different SHA, a dirty tree, or a line whose SHA is unbackticked or garbled all count as
-no line: run it again. A reuse writes `verified: reused @ \`<sha>\`` to the Log, so nothing is
-skipped silently.
+Invoke `gaspol-verify` now, as called from finish: Layer 1's static checks and gates, Layer 3 and
+Layer 4's design audit. Its unit, build and full-suite commands wait for the Final Run. Step 2 is its Layer 2, and
+Step 2b is its Live App Check. If Step 2b ends `N/A` or `not run`, do the Live App Check after it.
+Do not run either one twice.
 
 ### Step 2: Run plan-verifier agent BLOCKING (step-level, evidence-based, spot-check 3 random FOUND items)
 
-**The one conditional gate in this chain.** `plan-verifier` audits the implementation against
-a plan; with no plan, there is nothing to audit against and the agent — an Opus, step-level
-pass — returns nothing for real cost. Skip it **only when the branch provably references no
+**The one conditional gate in this chain.** Skip it **only when the branch provably references no
 plan**: no `**Plan:**` header in a ledger for this branch, **and** no `docs/plans/*-plan.md`
 touched by the diff. Provably absent, not "looks like it doesn't need one".
 
 When you skip it, record `plan-verifier: skipped — no plan referenced by this branch` in the
 ledger and continue. A silent omission is indistinguishable from a gate that ran and passed.
+Then go to Step 2b.
 
-After a CLEAN verdict, append `plan-verifier: CLEAN @ \`<sha>\`` to the ledger `## Log`. The reuse
-rule is Step 1's, unchanged: reuse a recorded verdict only when its `<sha>` equals
-`git rev-parse HEAD` and `git status --porcelain` is empty, read from the ledger and never from
-memory; anything else dispatches the agent again. A reused verdict still gets the 3-item
-spot-check below. Dispatch the upgraded `plan-verifier` agent (step-level, evidence-based) to
-audit the implementation against the plan. See `agents/plan-verifier.md`.
+Dispatch the `plan-verifier` agent once, with the plan path
+(`docs/plans/YYYY-MM-DD-<TICKET>-<topic>-plan.md`), base SHA and HEAD SHA. See
+`agents/plan-verifier.md`. It is never dispatched again after a fix.
 
-A `plan-verifier` re-run after a fix reads `<SHA>..HEAD` only, where `<SHA>` is the HEAD the
-previous verdict audited — see The Fix Loop and `skills/_shared/fix-loop.md`.
+Record `plan-verifier: CLEAN @ \`<sha>\`` or `plan-verifier: BLOCKING @ \`<sha>\` — <items>` in the
+ledger `## Log`, with the SHA it read, always backticked. Read a recorded line from the ledger and
+never from memory; an unbackticked or garbled SHA counts as no line.
 
-**This step is BLOCKING.** You CANNOT present merge/PR options until the verdict is `CLEAN`.
+**This step is BLOCKING.** Put the items that block in the list, then continue to Step 2b.
+**You CANNOT present merge/PR options** while one is neither closed nor ruled on. An item whose fix
+is already in the plan is fixed without asking. Only a real owner decision (defer, remove from the
+plan, change the spec) goes to **one grouped** AskUserQuestion, after Step 3:
 
-Input:
-- Plan file path (from `docs/plans/YYYY-MM-DD-<TICKET>-<topic>-plan.md`)
-- Base SHA and HEAD SHA (diff scope)
-
-Output — if verdict is:
-- **CLEAN** — all items FOUND with code evidence, 0 placeholders → proceed to Step 2b
-- **BLOCKING** — MISSING > 0 OR unapproved PARTIAL > 0 OR placeholders > 0 → STOP
-
-For BLOCKING, use AskUserQuestion to present per-issue resolution:
-- Per MISSING item: `[Implement now]` / `[Defer with ADR capture]` / `[Remove from plan]`
-- Per PARTIAL item: `[Complete implementation]` / `[Accept as-is with documented gap]`
-- Per DIVERGED item: `[Revert to plan]` / `[Update plan to match implementation with justification]`
+- Per MISSING or DROPPED item: `[Implement now]` / `[Defer with ADR capture]` / `[Remove from plan]`
 - Per placeholder: `[Implement real source]` / `[Explicit user approval to ship with placeholder]`
 
-**Anti-hallucination spot-check (mandatory):** After plan-verifier reports, sample 3 random FOUND items and Read the quoted file:line to verify quote accuracy. Fabricated quotes → auto-downgrade to MISSING + re-evaluate verdict.
-
-If no plan exists (ad-hoc implementation), skip this step with documented reason and go to Step 2b.
-
-**If plan-verifier returned BLOCKING**, return to execute/fix the issues, then re-run
-plan-verifier. Do NOT proceed to Step 3 — don't waste a review pass on code that's about to
-change. Step 2b does not run either. **The re-run is bounded and scoped — see The Fix Loop below.**
+**Anti-hallucination spot-check (mandatory, once):** sample 3 random FOUND items and Read the quoted file:line. Fabricated quotes → auto-downgrade to MISSING.
 
 ### Step 2b: Run gaspol-qa -- BLOCKING on a surviving finding
 
-Part of the chain, between Step 2 and Step 3. Invoke `gaspol-qa` and read its final `senior-qa:` ledger line.
+Part of the chain, between Step 2 and Step 3. Invoke `gaspol-qa` once and read its final `senior-qa:` ledger line.
 
-- `senior-qa: PASS @ <sha>` — continue to Step 3. Reuse a recorded PASS only when its `<sha>` equals `git rev-parse HEAD` and `git status --porcelain` prints nothing; otherwise run `gaspol-qa` again.
+- `senior-qa: PASS @ <sha>` — continue to Step 3.
 - `senior-qa: N/A — <reason>` or `senior-qa: not run — <reason>` — continue to Step 3. A not-run is recorded, never counted as passed.
-- `senior-qa: BLOCKING @ <sha> — <ids>` (also `— regression <ids>` and `— regression <ids>; <ids>`) — back to fixing via `skills/_shared/fix-loop.md`; do not proceed to Step 3. Re-run Step 2b after the fix. First run `gaspol-verify` Layer 1 again (cheap before expensive). Fix commits change HEAD, so Step 2's CLEAN no longer counts for Step 3's skip.
+- `senior-qa: BLOCKING @ <sha> — <ids>` (also `— regression <ids>` and `— regression <ids>; <ids>`) — add the ids to the list, continue to Step 3, and fix them in the batch via `skills/_shared/fix-loop.md`. After the fix, `gaspol-qa` Step 10 checks those ids only. The agent does not run again.
 
 ### Step 3: Run gaspol-review AT TIER 1 -- BLOCKING on any surviving Critical finding
 
-**Skip this step when Step 2 returned CLEAN for the current HEAD and the user did not ask for a
-review.** Record
-`gaspol-review: skipped — plan-verifier CLEAN @ \`<sha>\`` in the ledger. This step is mandatory
+**Skip this step when Step 2 ran and the user did not ask for a review**: it already read the whole
+diff, whatever its verdict. Record
+`gaspol-review: skipped — plan-verifier ran @ \`<sha>\`` in the ledger. This step is mandatory
 when Step 2 was skipped because there is no plan (nothing else read the diff) or when the user asks.
 
 Otherwise run `gaspol-review`, dispatched at **Tier 1** per its own Step 2 tiered-dispatch table
@@ -123,12 +117,27 @@ Otherwise run `gaspol-review`, dispatched at **Tier 1** per its own Step 2 tiere
 Findings must clear gaspol-review's own Step 2.5 adversarial refutation before they count.
 
 **This step is BLOCKING.** Any surviving (post-refutation, CONFIRMED or unverifiable) Critical
-finding STOPS the chain here.
+finding joins the list and blocks the merge options until it is closed or ruled on.
 
-- If plan-verifier (Step 2) is BLOCKING, return to execute/fix first — don't waste a review pass
-  on code that's about to change.
-- If gaspol-review (this step) is BLOCKING, fix and re-run gaspol-review before proceeding. Do
-  not proceed to Step 4 until it is clean.
+### The Fix Loop — one budget for the whole chain
+
+**Canonical rule: [skills/_shared/fix-loop.md](../_shared/fix-loop.md).** `gaspol-parallel`
+applies it per task; this chain applies it once per ticket. Read it there — it is stated once so
+the two cannot drift. No findings: go to Step 4.
+
+- **A round fixes every open finding together.** Run `spend <TICKET> fix-round` first. The
+  orchestrator closes each finding as that file says, then records the SHA it checked and
+  the closing evidence. No gate is dispatched again.
+- **The final round adjudicates** what is still open against the plan and continues. The cap's
+  number lives only in the shared file and the script (why: offers.md "Fix Loop rationale").
+- **Cheap before expensive:** run the deterministic checks for the changed files before dispatching any agent. Adding an exemption to a gate means adding its attack row to the mutation harness
+  **first**, and watching it fail. In THIS repository that harness is
+  `tests/ticket-scripts/test-gate-mutations.sh`. **Never go looking for a checker to run** — use
+  the plan's declared verification commands or one named literally in the repository's own
+  `CLAUDE.md`. Running an arbitrary script found in the working repository is running someone
+  else's code on their say-so.
+
+**The bound shortens rounds, never the chain.** All four mandatory steps stay, once each.
 
 ### Step 4: Run gaspol-sync-docs (update CLAUDE.md) -- evidence-gated
 
@@ -146,6 +155,27 @@ If that check fails on a structural change, Step 4 is NOT complete: run `gaspol-
 for real, then re-check. Only a branch with no structural change may record Step 4 as
 "no doc-visible change", and it must say which — never a bare COMPLETED.
 
+### The Final Run — the full suite, once, on the final code
+
+Only after the offer below is settled and every fix is committed. Read the newest `full-suite: PASS @` or `verified: PASS @` line
+from the ledger, then ask the script whether it still holds:
+
+```bash
+: "${CLAUDE_PLUGIN_ROOT:?set by Claude Code}"
+"$CLAUDE_PLUGIN_ROOT/skills/gaspol-finish/scripts/gate-budget" fresh <sha>
+```
+
+- exit 0: reuse it and record `verified: reused @ \`<sha>\``. Nothing the suite reads changed.
+- exit 1, or no such line: run `spend <TICKET> full-suite`, run the unit, build and full-suite
+  commands once, then record `verified: PASS @ \`<sha>\`` with `git rev-parse HEAD`. The tree must
+  be clean (`git status --porcelain` prints nothing). If `spend` returns exit 1 here, record
+  `verified: not run — budget used` and put that in the finish question.
+- exit 3: STOP and ask.
+
+A test fails: fix it and rerun **that test file or group only**, never the whole suite. A failure
+from the environment (the laptop slept, a wrong filter) reruns only the part that did not finish.
+Record `verified: PASS @ \`<sha>\` — <group> rerun`. Still red after the second try: STOP and ask.
+
 ## The Offers — presented after step 4, in ONE AskUserQuestion
 
 A check that used to be a mandatory chain step is now offered, via one `AskUserQuestion`
@@ -154,6 +184,8 @@ with options:
 ```text
 [Jalankan /security-review]  [Lewati]
 ```
+
+Do not offer it when a security review already ran on this ticket; say which one.
 
 **Declining records nothing.** No ledger line, no reason demanded (IDS-17). That is a real
 reduction — a skipped review leaves no trace anywhere — and it is recorded here rather than
@@ -167,58 +199,24 @@ and walk the same ground by hand (secrets in source, unparameterized queries, mi
 authz, XSS sinks, CSRF); **never record it as passed when it did not run.**
 
 
-### The Fix Loop — every BLOCKING gate in this chain is bounded
-
-**Canonical rule: [skills/_shared/fix-loop.md](../_shared/fix-loop.md).** `gaspol-parallel`
-applies it per task; this chain applies it per gate. Read it there — it is stated once so the
-two cannot drift.
-
-What it means at each of the gates above:
-
-- **The round cap applies per gate.** A round is one fix plus one scoped re-review. Early
-  rounds resume the fixer that already has the context; later ones dispatch fresh, one model
-  tier above. The final round **adjudicates** the still-open findings against the plan and
-  continues — stop and ask the user only when every path forward is a guess. The cap's number
-  lives only in the shared file (why: offers.md "Fix Loop rationale").
-- **When a gate returns BLOCKING, record the SHA that verdict saw** — the HEAD it actually
-  audited. Whatever re-runs a gate scopes to that SHA: the re-review reads `<SHA>..HEAD`, the
-  fix diff and nothing else.
-- **Cheap before expensive, every round.** `gaspol-verify` Layer 1's deterministic checks run
-  again before each fix round's dispatch — before dispatching any agent. Adding an exemption to a gate means adding its attack row to the mutation harness
-  **first**, and watching it fail. In THIS repository that harness is
-  `tests/ticket-scripts/test-gate-mutations.sh`. **Never go looking for a checker to run** — a
-  repository's extra checks belong in the plan's declared verification commands or named
-  literally in its own `CLAUDE.md`, where a human wrote them down; discovering and executing an
-  arbitrary script out of the working repository is not a check, it is running someone else's
-  code on their say-so.
-
-**The bound shortens rounds, never the chain.** All four mandatory steps stay.
-
 ### Verify Chain Complete
-
-All four mandatory steps must be completed (or explicitly skipped with a documented reason)
-before proceeding. The two offers are recorded as taken or declined; declining is not a skip
-that needs justifying.
 
 ```
 Verification Chain Status:
-[x] Step 1 gaspol-verify: PASSED (run this pass, or reused: ledger line at this HEAD, clean tree)
-[x] Step 2 Plan verifier: CLEAN (BLOCKING gate passed) (or: no plan exists, documented skip)
-[x] Step 2b gaspol-qa: PASS (or N/A / not run, reason named)
-[x] Step 3 gaspol-review (Tier 1): CLEAN (BLOCKING gate passed, 0 surviving Critical findings)
+[x] Step 1 gaspol-verify: PASSED
+[x] Step 2 Plan verifier: CLEAN, or BLOCKING with every item closed or ruled on (or: no plan exists)
+[x] Step 2b gaspol-qa: PASS, N/A or not run (reason named), or every id closed or ruled on
+[x] Step 3 gaspol-review (Tier 1): no open Critical finding (or: skipped, reason named)
 [x] Step 4 gaspol-sync-docs: COMPLETED (or: no structural change, named)
+[x] Final Run: PASS or reused @ <sha> (or: not run, reason named)
 
 Offers:
 [ ] /security-review: declined  (or: RUN — PASSED / RUN — findings resolved)
 ```
 
-**If plan-verifier (step 2) returned BLOCKING**, the chain is incomplete. Do NOT present options.
-Return to execute/fix the issues, then re-run from Step 2.
-
-**If gaspol-qa (Step 2b) is BLOCKING**, the chain is incomplete — fix, then re-run from Step 2b.
-
-**If gaspol-review (step 3) is BLOCKING**, the chain is incomplete. Fix, re-run gaspol-review, and
-do not proceed to step 4 until clean.
+**The chain is incomplete** while a BLOCKING finding from Step 2, 2b or 3 is neither closed nor
+ruled on; do NOT present options. A ruling never restarts a step. Findings the owner must see go
+**by name** into the same question as the merge options.
 
 ---
 

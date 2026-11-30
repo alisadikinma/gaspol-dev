@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Release metadata for v1.35.0 (Senior QA: gaspol-qa, agents/senior-qa.md, DOMAIN.md contract, domain-lint,
-# finish Step 2b) agrees everywhere a reader looks, and CLAUDE.md registers every new file and states what
-# the release does NOT close. Supersedes test-release-1-34-0.sh (a version pin is replaced, not stacked).
+# Release metadata for v1.36.0 (the chain that ends: gate-budget, fix-loop, stop-done-gate; IDS-27) agrees everywhere a reader looks, and CLAUDE.md registers every new file and states what
+# the release does NOT close. Supersedes test-release-1-35-0.sh (a version pin is replaced, not stacked).
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 FAILED=0
 fail() { echo "FAIL: $1"; FAILED=$((FAILED + 1)); }
 pass() { echo "PASS: $1"; }
-V="1.35.0"
+V="1.36.0"
 ver_of() { sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -1; }
 
 for pj in .claude-plugin/plugin.json plugin.json; do
@@ -26,9 +25,9 @@ else
 fi
 top="$(grep -m1 '^## \[' CHANGELOG.md || true)"
 case "$top" in *"$V"*) pass "CHANGELOG top entry is $V" ;; *) fail "CHANGELOG top is '$top'" ;; esac
-grep -q '^## \[1\.34\.0\]' CHANGELOG.md && pass "CHANGELOG still carries 1.34.0" || fail "CHANGELOG lost 1.34.0"
-body="$(awk '/^## \[1\.35\.0\]/{f=1;next} /^## \[/{f=0} f' CHANGELOG.md)"
-case "$body" in *gaspol-qa*) pass "CHANGELOG 1.35.0 names gaspol-qa" ;; *) fail "CHANGELOG 1.35.0 does not name gaspol-qa" ;; esac
+grep -q '^## \[1\.35\.0\]' CHANGELOG.md && pass "CHANGELOG still carries 1.35.0" || fail "CHANGELOG lost 1.35.0"
+body="$(awk '/^## \[1\.36\.0\]/{f=1;next} /^## \[/{f=0} f' CHANGELOG.md)"
+case "$body" in *gate-budget*) pass "CHANGELOG 1.36.0 names gate-budget" ;; *) fail "CHANGELOG 1.36.0 does not name gate-budget" ;; esac
 grep -q "badge/version-$V" README.md && pass "README badge $V" || fail "README badge"
 grep -q "| \*\*$V\*\* (current)" README.md && pass "README release row $V (current)" || fail "README release row"
 [ "$(grep -c '(current)' README.md || true)" = "1" ] && pass "README has exactly one (current)" || fail "README (current) count"
@@ -44,7 +43,8 @@ grep -q "skills-$ns-orange" README.md && grep -q "agents-$na-orange" README.md &
 # CLAUDE.md registers every new surface and states what it does not close.
 for needle in 'skills/gaspol-qa/SKILL.md' 'agents/senior-qa.md' 'skills/_shared/senior-qa.md' 'skills/_shared/domain-file.md' \
   'skills/_shared/domain-specs.md' 'skills/gaspol-verify/scripts/domain-lint' 'skills/_shared/domain-spec-writer-prompt.md' \
-  '### Senior QA (NEW in v1.35, IDS-25)' 'What this does NOT close' 'mutation testing' 'mobile-mcp' 'D15' 'FEW HICCUPPS' 'Step 2b'; do
+  '### Senior QA (NEW in v1.35, IDS-25)' 'What this does NOT close' 'mutation testing' 'mobile-mcp' 'D15' 'FEW HICCUPPS' 'Step 2b' \
+  'skills/gaspol-finish/scripts/gate-budget' '### The Chain That Ends (NEW in v1.36, IDS-27)'; do
   grep -qF -- "$needle" CLAUDE.md && pass "CLAUDE.md mentions '$needle'" || fail "CLAUDE.md lacks '$needle'"
 done
 grep -qF '| QA business flow / UX review of the running app | `gaspol-qa` |' CLAUDE.md && pass "CLAUDE.md routing row gaspol-qa" || fail "CLAUDE.md routing row gaspol-qa"
@@ -53,5 +53,5 @@ grep -qF '| QA business flow / UX review of the running app | `gaspol-qa` |' CLA
 if grep -rniE "irn|indusia|alisadikin|/Users/|batam|wib|plane" skills/gaspol-qa skills/_shared/senior-qa.md skills/_shared/domain-file.md skills/_shared/domain-specs.md skills/_shared/domain-spec-writer-prompt.md agents/senior-qa.md >/dev/null; then
   fail "public-plugin gate: a Senior QA file names a project, path, zone or private rule"
 else pass "public-plugin gate clean"; fi
-[ "$FAILED" -gt 0 ] && { echo "test-release-1-35-0: $FAILED failed"; exit 1; }
-echo "test-release-1-35-0: ALL PASS"
+[ "$FAILED" -gt 0 ] && { echo "test-release-1-36-0: $FAILED failed"; exit 1; }
+echo "test-release-1-36-0: ALL PASS"

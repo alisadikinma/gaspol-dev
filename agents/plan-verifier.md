@@ -307,7 +307,13 @@ A spec line reading `spec: none — standalone plan` is complete and correct out
 
 ### Verdict
 
-**BLOCKING** (MISSING > 0 OR DROPPED > 0 OR unapproved PARTIAL > 0 OR placeholders > 0)
+**BLOCKING** (MISSING > 0 OR DROPPED > 0 OR behaviour PARTIAL > 0 OR placeholders > 0)
+
+A PARTIAL or DIVERGED item blocks only when the **behaviour** the spec or plan asks for is absent or
+wrong. Name that behaviour. Wording, comments, naming, style, document text, a different but
+equivalent implementation, or thinner coverage in a test that exists are listed and never block;
+the caller records them as debt. A planned test that does not exist at all is MISSING and blocks.
+A defect that already exists at the base SHA is never an item.
 
 A `DROPPED` item BLOCKS for the same reason a `MISSING` one does: the requirement is gone.
 That it went missing at plan time rather than at implementation time changes who has to fix
@@ -320,7 +326,7 @@ Required user decisions:
 4. Placeholders (2 items) — [Implement real sources] / [Skip with explicit approval]
 ```
 
-If all items FOUND with evidence and 0 placeholders → verdict is `CLEAN`.
+If nothing in the list above blocks → verdict is `CLEAN`, with the non-blocking items listed.
 
 ---
 
@@ -360,8 +366,7 @@ The agent itself must be aware this spot-check happens — that's the deterrent 
 
 ## When Called
 
-- **Auto-invoked (BLOCKING) by `gaspol-execute` Step 7** after all phases + completion gate pass
-- **Auto-invoked (BLOCKING) by `gaspol-finish` pre-chain** before presenting merge/PR options
+- **Auto-invoked once per ticket (BLOCKING) by `gaspol-finish` Step 2**; never again after a fix
 - **Auto-invoked by `gaspol-verify` Layer 2** (plan fidelity) for standalone verification
 - **Standalone:** dispatch this agent with plan file path + base/HEAD SHAs
 
@@ -369,7 +374,6 @@ The agent itself must be aware this spot-check happens — that's the deterrent 
 
 | Skill | Interaction |
 |-------|-------------|
-| `gaspol-execute` | Blocks Phase 7 completion until plan-verifier returns CLEAN |
-| `gaspol-finish` | Blocks merge/PR options until plan-verifier returns CLEAN |
+| `gaspol-finish` | Blocks merge/PR options until every blocking item is closed or ruled on |
 | `gaspol-verify` | Layer 2 (plan fidelity) uses this agent |
 | `gaspol-adr` | Divergence items trigger ADR capture (why diverged) |

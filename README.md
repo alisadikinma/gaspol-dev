@@ -4,7 +4,7 @@
 
 ![gaspol-dev — the seven-stage chain: brainstorm, plan, execute, verify, review, finish, learn. Verify, review, and finish are blocking gates.](assets/image/gaspol-dev-hero.png)
 
-[![Version](https://img.shields.io/badge/version-1.35.0-blue)](https://github.com/alisadikinma/gaspol-dev) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Skills](https://img.shields.io/badge/skills-17-orange)](#the-17-skills-organized-by-workflow) [![Agents](https://img.shields.io/badge/agents-5-orange)](#agents) [![Tests](https://img.shields.io/badge/deterministic%20tests-76-brightgreen)](#testing)
+[![Version](https://img.shields.io/badge/version-1.36.0-blue)](https://github.com/alisadikinma/gaspol-dev) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Skills](https://img.shields.io/badge/skills-17-orange)](#the-17-skills-organized-by-workflow) [![Agents](https://img.shields.io/badge/agents-5-orange)](#agents) [![Tests](https://img.shields.io/badge/deterministic%20tests-76-brightgreen)](#testing)
 
 ---
 
@@ -433,7 +433,8 @@ Full rules: [`skills/gaspol-verify/rules/anti-ai-slop.md`](skills/gaspol-verify/
 
 | Version | What landed |
 |---|---|
-| **1.35.0** (current) | **Senior QA** — new skill `gaspol-qa` (callable alone, and run by `gaspol-finish` Step 2b) and agent `senior-qa` judge the running app's business flow and UI/UX against an approved `docs/qa/DOMAIN.md` (rule ids, consistency oracles, axe-core accessibility); `domain-lint` checks the contract; findings become permanent rule-tagged tests; `gaspol-brainstorm` offers DOMAIN.md and `gaspol-plan` carries the touched rules into phase Verification (16 → 17 skills, 4 → 5 agents) |
+| **1.36.0** (current) | **The chain that ends** — each end-of-ticket agent gate runs once, all findings are fixed in one batch (two rounds per ticket, counted by `gate-budget`), the full suite runs once on the final code and is reused while the code is unchanged; pre-existing defects and wording gaps no longer block; "stop checking" is obeyed; the Stop hook no longer blocks status reports |
+| 1.35.0 | **Senior QA** — new skill `gaspol-qa` (callable alone, and run by `gaspol-finish` Step 2b) and agent `senior-qa` judge the running app's business flow and UI/UX against an approved `docs/qa/DOMAIN.md` (rule ids, consistency oracles, axe-core accessibility); `domain-lint` checks the contract; findings become permanent rule-tagged tests; `gaspol-brainstorm` offers DOMAIN.md and `gaspol-plan` carries the touched rules into phase Verification (16 → 17 skills, 4 → 5 agents) |
 | 1.34.0 | **Working discipline and fence-aware briefs** — `skills/_shared/working-discipline.md` (Surgical changes, Think before coding) summarised in the session-start hook; `task-brief` and `verification-lint` share one fence rule, and `task-brief` refuses a plan whose unclosed fence hides a phase |
 | **1.33.2** | **Phase log split by wave** — `## Phase log` holds one `### Gelombang <N> — <STATUS>` heading and its own `Phase \| Status \| Commit` table per wave, matching the checklist |
 | **1.33.1** | **Ledger grouped by wave** — `## Ringkasan gelombang` table above `## Checklist`; phases sit under `### Gelombang <N> — <STATUS>` in wave order (not phase-letter order); `## Phase log` gains a leading `Gelombang` column; the separate `## Waves` block is gone |

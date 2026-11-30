@@ -7,11 +7,15 @@
 #
 # Blocks (exit 2, reason on stderr) only when ALL of these hold:
 #   1. cwd is in a git work tree that has .gaspol/progress/PROGRESS-*.md
-#   2. the last assistant message claims completion (selesai, beres, done, ...)
+#   2. the last assistant message claims completion (selesai, beres, done, ...). A message
+#      that says the work is unfinished ("belum selesai", "masih berjalan", "not done yet"),
+#      or a conditional one ("saat build selesai"), is a status report, not a claim (IDS-27)
 #   3. tracked or new files outside .gaspol/ and .claude/ are uncommitted,
-#      OR the newest OPEN ledger (last line not "NEXT: DONE") is older than HEAD's commit time
+#      OR the newest OPEN ledger (last line not "NEXT: DONE") is older than HEAD's commit time.
+#      When the branch or the HEAD subject names a ticket, only that ticket's ledger counts
 # Asking a question mid-work, or a repo without a gaspol ledger, is never blocked.
-# Blocks at most twice per session and HEAD, so a commit Ali forbade cannot loop.
+# Never blocks twice in a row (stop_hook_active), and at most twice per session and HEAD,
+# so a commit Ali forbade cannot loop. Each block costs a whole extra turn.
 # Any internal error exits 0: a broken gate must not trap the session.
 
 INPUT="$(cat 2>/dev/null)"
@@ -21,9 +25,11 @@ try:
     d = json.load(sys.stdin)
 except Exception:
     d = {}
-for k in ("cwd", "transcript_path", "session_id"):
+for k in ("cwd", "transcript_path", "session_id", "stop_hook_active"):
     print("H_%s=%s" % (k.upper(), shlex.quote(str(d.get(k) or ""))))
 ' 2>/dev/null)" || exit 0
+
+[ "$H_STOP_HOOK_ACTIVE" = "True" ] && exit 0
 
 CWD="${H_CWD:-$PWD}"
 ROOT="$(git -C "$CWD" rev-parse --show-toplevel 2>/dev/null)" || exit 0
@@ -34,8 +40,17 @@ LEDGERS=("$ROOT"/.gaspol/progress/PROGRESS-*.md(N.om))
 # skills/gaspol-execute/scripts/scan-active-ledgers uses) belongs to a finished
 # ticket: a later commit has nothing to record there. Without this skip, every
 # unticketed commit after a ticket closed was blocked over that ticket's ledger.
+# Tickets this work names. Only an id whose prefix belongs to a ledger here counts,
+# so "UTF-8" or "SHA-256" in a subject is not a ticket.
+NAMED=()
+for T in $( { git -C "$ROOT" symbolic-ref --short -q HEAD; git -C "$ROOT" log -1 --format=%s; } 2>/dev/null \
+            | tr '[:lower:]' '[:upper:]' | grep -oE '[A-Z][A-Z0-9]*-[0-9]+' ); do
+  KNOWN=("$ROOT"/.gaspol/progress/PROGRESS-${T%-*}-*.md(N))
+  [ ${#KNOWN} -gt 0 ] && NAMED+=("PROGRESS-$T.md")
+done
 LEDGER=""
 for L in "${LEDGERS[@]}"; do
+  [ ${#NAMED} -gt 0 ] && (( ! ${NAMED[(Ie)${L:t}]} )) && continue
   LAST="$(grep -v '^[[:space:]]*$' "$L" 2>/dev/null | tail -1)"
   if [[ "$LAST" == *NEXT:* ]]; then
     TRAIL="${LAST##*NEXT:}"; TRAIL="${TRAIL//[[:space:]]/}"
@@ -66,7 +81,18 @@ except OSError:
     pass
 pat = (r"\b(selesai|beres|sudah (di)?kerjakan|sudah jadi|siap (di)?merge|done|completed?|finished|"
        r"all (tests )?pass(ed|ing)?|semua (tes )?lulus)\b")
-print("yes" if re.search(pat, last, re.IGNORECASE) else "no")
+last = re.sub(r"[*_`]", "", last)
+# The message itself says work is still open: a status report.
+unfinished = (r"\bbelum\s+(?:[\w-]+\s+){0,3}(?:selesai|beres)\b|"
+              r"\b(?:masih|sedang)\s+(?:di)?(?:berjalan|jalan|kerjakan|buat|tulis|periksa|berlangsung)\b|"
+              r"\bnot\s+(?:yet\s+)?(?:done|complete|completed|finished)\b|\bstill\s+running\b|\bin\s+progress\b")
+# The words before the match, in the same clause, make it negated or conditional.
+before = (r"(?:\b(?:tidak|bukan|not)\s+(?:\S+\s+){0,2}|"
+          r"\b(?:saat|setelah|sesudah|sampai|kalau|jika|begitu|when|after|until|once|if)\s[^.,;:!?\n]*)$")
+claim = not re.search(unfinished, last, re.IGNORECASE) and any(
+    not re.search(before, last[:m.start()], re.IGNORECASE)
+    for m in re.finditer(pat, last, re.IGNORECASE))
+print("yes" if claim else "no")
 EOF
 )"
 [ "$CLAIM" = "yes" ] || exit 0

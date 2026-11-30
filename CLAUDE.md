@@ -22,7 +22,7 @@ Claude Code plugin providing **17 development skills + 5 agents** for execution 
 |------|---------|
 | `.claude-plugin/plugin.json` | Plugin metadata (name, version, author) |
 | `hooks/hooks.json` | SessionStart and Stop hook definitions |
-| `hooks/stop-done-gate.sh` | Stop hook — blocks a "done" claim while work is uncommitted or `.gaspol/progress/PROGRESS-*.md` is older than HEAD (at most 2 blocks per session + HEAD; any internal error exits 0). Test: `tests/ticket-scripts/test-stop-done-gate.sh`. Not the same as `skills/gaspol-verify/scripts/ledger-gate` (that checks a ledger exists) |
+| `hooks/stop-done-gate.sh` | Stop hook — blocks a "done" claim while work is uncommitted or `.gaspol/progress/PROGRESS-*.md` is older than HEAD (at most 2 blocks per session + HEAD; any internal error exits 0). Test: `tests/ticket-scripts/test-stop-done-gate.sh`. Not the same as `skills/gaspol-verify/scripts/ledger-gate` (that checks a ledger exists) **v1.36 (IDS-27):** a status report ("belum selesai", "masih berjalan", "not done yet") is not a claim, only the named ticket's ledger counts, and it never blocks twice in a row |
 | `hooks/session-start.sh` | Session-start bootstrap — injects the 1% rule + routing directive + always-on Completeness Ladder into every session (loads `using-gaspol`) |
 | `skills/_shared/completeness-ladder.md` | **NEW (v1.20)** — the default coding stance: happy path → every error path → every edge case → the tests that prove them → observability → the comment explaining why, walked DOWN in full. Carries the Reuse Rule (stdlib → native → installed dep) and the scope-cut Red Flags. **Replaced `laziness-ladder.md`**, whose first rung asked whether the work needed to exist at all. Single source referenced by plan/execute/parallel + the session-start hook |
 | `skills/_shared/batch-gate.md` | **NEW (v1.20)** — one report, one ticket. States the default, the three split reasons, the never-split list, and the hard ceiling of two. Read by `gaspol-brainstorm` and `gaspol-debug`; the threshold is deliberately not repeated in either, for the reason `fix-loop.md` was extracted |
@@ -40,7 +40,9 @@ Claude Code plugin providing **17 development skills + 5 agents** for execution 
 | `tests/ticket-scripts/test-ledger-template.sh` | **NEW (v1.28)** — 8 assertions over `gaspol-plan`'s ledger template, which it **extracts** rather than duplicates: a copy inside the test would keep passing after the real one drifted. Carries a positive control asserting the extractor read a real template, not an empty file |
 | `skills/gaspol-execute/scripts/detect-app-target` | **NEW (v1.23)** — sibling of `detect-stack`, answering the other question: not "what verifies this code?" but "what does it take to RUN this app right now?". Prints one lane per detected app surface plus its literal readiness probe; `--self-test`. Resolves adb through `$ADB` → PATH → `$ANDROID_HOME` → `$ANDROID_SDK_ROOT` → the macOS and Linux default SDK paths, because PATH-only detection produced a **false UNKNOWN on the first machine it ran on** |
 | `skills/_shared/verification-loop.md` | **NEW (v1.22)** — the ladder the hot path actually runs: derive commands with `detect-stack` (three states), capture a **baseline before Phase A**, then per phase run L1 static → L2 unit → L3 build → L4 integration → L5 edge, fail-fast, cheapest first. Proportionality for docs/config/rename phases; explicit skips only; the failing command's output feeds the fix **verbatim**. Extracted so `gaspol-execute` and the dispatch templates share one ladder |
-| `skills/_shared/fix-loop.md` | **NEW (v1.19)** — the bound on any review→fix→re-review loop, stated **once** and read by both `gaspol-parallel` (per task) and `gaspol-finish` (per gate): round cap, scoped `FIX_BASE..HEAD` re-review, cheap deterministic gates before expensive agents, and a final round that **adjudicates** rather than escalating. It exists because IDS-8's finish chain ran ~11 agent dispatches, five of them on the same finding class, while the machinery to prevent exactly that already sat in `gaspol-parallel` and `gaspol-finish` referenced it zero times |
+| `skills/_shared/fix-loop.md` | **REWRITTEN (v1.36)**, NEW (v1.19) — the one bound on every review→fix loop: two rounds, one budget for the whole ticket at finish, a gate that has run stays closed, a re-check opens no new finding, pre-existing defects never block, and the owner's "stop" ends the checks at once |
+| `skills/gaspol-finish/scripts/gate-budget` | **NEW (v1.36)** — counts the expensive gates per ticket, never per commit (`plan-verifier` 1, `senior-qa` 1, `review` 1, `fix-round` 2, `full-suite` 2). `spend` exit 0 run / 1 do not run / 3 UNKNOWN; `--owner "<reason>"` records one extra run. `fresh <sha>` exits 0 when only `.gaspol/`, `docs/plans/` and root `CLAUDE.md` changed. Record: `.gaspol/budget/<TICKET>.tsv` |
+| `tests/ticket-scripts/test-gate-budget.sh`, `test-finish-converges.sh` | **NEW (v1.36)** — the budget and freshness edge cases, and the rules (plus the removed sentences) that keep the finish chain from looping |
 | `skills/_shared/finish-offer.md` | **NEW (v1.26)** — the three-option modal presented at the end of every ticket (`[Finish sekarang]` / `[Nanti]` / `[Cuma verify dulu]`), stated **once** and read by `gaspol-execute`, `gaspol-parallel` and `gaspol-auto`. Carries the deferral cursor `— NEXT: gaspol-finish — deferred: <reason>` verbatim (it is what `scan-active-ledgers` matches on), the non-empty-reason rule, and the two error paths that actually happen: a branch with **no ledger** records nothing rather than getting one invented for it, and a failed verify does **not** re-present the offer |
 | `skills/_shared/kb-path.md` | **NEW (v1.18)** — the ONLY place the default KB path may be spelled. States the resolution order (`$GASPOL_KB_LOCAL` → `kb_local` in `~/.claude/gaspol-config.json` → default), the three states, and the git-ownership guard |
 | `skills/_shared/kb-root` | **NEW (v1.18)** — executes that order. Prints the resolved path on stdout; reports `available`/`UNKNOWN`/`none` via exit codes **0/3/4**, which cannot be conflated the way an empty stdout can |
@@ -102,7 +104,7 @@ Claude Code plugin providing **17 development skills + 5 agents** for execution 
 | `skills/_shared/domain-spec-writer-prompt.md` | **NEW (v1.35)** — prompt for the writer subagent (`model-tier: exec`, `model: "sonnet"`); it never edits application code |
 | `skills/gaspol-verify/scripts/domain-lint` | **NEW (v1.35)** — reads the DOMAIN.md contract. Four exit states on the house contract (0 valid / 1 BLOCKING / 3 UNKNOWN — empty file or directory / 4 absent, never a pass); fence-aware; `--coverage` counts `@RULE-<n>` tags in test files and prints `rule-coverage: N/M — untested: …`, `n/a` on a draft; `--self-test`. Tests: `tests/ticket-scripts/test-domain-lint.sh` |
 | `tests/ticket-scripts/test-senior-qa.sh`, `test-domain-file.sh`, `test-domain-specs.sh`, `test-gaspol-qa.sh`, `test-finish-senior-qa.sh`, `test-brainstorm-domain.sh`, `test-plan-domain-rules.sh`, `test-release-1-35-0.sh` | **NEW (v1.35)** — pin the protocol, the contract, the writer, the skill, finish Step 2b, the brainstorm and plan hooks, and the release surfaces. Each carries a positive control for its proximity helper |
-| `skills/gaspol-finish/SKILL.md` Step 2b | **UPDATED (v1.35)** — after plan-verifier CLEAN and before Tier 1 review, invokes `gaspol-qa`. A `BLOCKING @ <sha>` line means do not proceed to Step 3; a fix triggers re-verify; the loop bound is `fix-loop.md` |
+| `skills/gaspol-finish/SKILL.md` Step 2b | **UPDATED (v1.36)**, NEW (v1.35) — between plan-verifier and Tier 1 review, invokes `gaspol-qa` once. A `BLOCKING @ <sha>` line joins the one fix batch; after the fix only the failed ids are checked and the agent does not run again |
 | `skills/gaspol-adr/SKILL.md` | **NEW** — Auto-capture Architecture Decision Records (MADR format) |
 | `skills/gaspol-auto/SKILL.md` | **NEW** — Autonomous execution with hard-stop guardrails. **UPDATED (v1.31)** — pre-flight has five checks (adds `plan-waves`); a multi-lane wave runs concurrently in one worktree, the orchestrator commits each phase, and `model` and `effort` come from the plan's `phase …` lines |
 | `agents/code-reviewer.md` | Code review between commits (model: sonnet) |
@@ -1158,12 +1160,12 @@ Anti-hallucination: WebFetch actual pages, orchestrator spot-check cache for quo
 
 - Parses plan into granular items (every bullet, not phase header)
 - Verdict per item: FOUND (with code quote) / PARTIAL / MISSING / DIVERGED / **DROPPED** (a spec requirement the plan never carried forward — v1.27)
-- BLOCKING verdict if MISSING > 0 OR **DROPPED > 0** OR unapproved PARTIAL > 0 OR placeholders > 0
+- BLOCKING verdict if MISSING > 0 OR **DROPPED > 0** OR behaviour PARTIAL > 0 OR placeholders > 0. A PARTIAL or DIVERGED that changes no behaviour is listed and never blocks (v1.36)
 - Anti-hallucination spot-check: orchestrator samples 3 random FOUND items, verifies quotes
 
 Invoked BLOCKING from:
 - `gaspol-execute` Step 7 — **no longer** (IDS-21): it hands off to finish
-- `gaspol-finish` Step 2 (pre-chain) — cannot present merge/PR options until CLEAN
+- `gaspol-finish` Step 2 (pre-chain) — once per ticket; no merge/PR options until every blocking item is closed or ruled on (v1.36)
 
 ### Prior-Art Gate (NEW in v1.15)
 
@@ -1477,6 +1479,42 @@ a refuter confirms it. Rejected: Three Amigos (a team ritual, not a gate) and th
   misreports `test-stop-done-gate.sh` as failing, because that file is zsh (`#!/usr/bin/env zsh`). Run each
   file with its own shebang interpreter.
 
+### The Chain That Ends (NEW in v1.36, IDS-27)
+
+Canonical sources: `skills/_shared/fix-loop.md`, `skills/gaspol-finish/SKILL.md`,
+`skills/gaspol-finish/scripts/gate-budget`, `hooks/stop-done-gate.sh`.
+
+**The defect, measured from session transcripts.** On one consumer ticket `gaspol-finish` took four
+and a half hours. `plan-verifier` ran seven times, the Senior QA twice, the Stop hook blocked 27
+times (14 on text that said the work was not finished), and the full checks ran again after each
+code change. The owner asked for speed several times and the checks went on.
+
+| Cause | Fix |
+|---|---|
+| A result was valid only at the exact HEAD sha, so any commit made every gate stale | a gate that has run is closed; the full suite alone depends on the code, through `gate-budget fresh` |
+| The cap of five rounds was per gate, and each fix reopened the other gates | findings are collected, fixed in one batch, two rounds for the whole ticket |
+| The cap was prose, and nothing counted | `gate-budget` counts per ticket; a commit does not refill it |
+| A re-check could report new and pre-existing defects, and they blocked | a re-check only closes; pre-existing defects go to `## Utang terbuka` |
+| `plan-verifier` blocked on thin test coverage and wording | only absent or wrong behaviour, MISSING, DROPPED and placeholders block |
+| `gaspol-verify` said "re-run the FULL verification", and listed "the user is in a hurry" as an excuse to override | rerun the failed check only; the owner's "stop" ends the checks |
+| `gaspol-parallel` still ran review and `plan-verifier` before finish ran them again (missed in IDS-21) | it hands off to finish |
+| The Stop hook read "belum selesai" as a claim and asked for another ticket's ledger | status reports are not claims, only the named ticket's ledger counts, never two blocks in a row |
+
+**What this gives up, stated rather than discovered later:**
+
+- **The gates do not read the fix batch.** A defect a fix introduces is caught by its covering test,
+  the orchestrator's reading of the diff or the final full suite, or it is not caught.
+- **`fresh` ignores root `CLAUDE.md` and `docs/plans/`.** In a repository whose tests read those
+  files, including this one, run those tests after editing them.
+- **The hook is easier to pass.** A message that claims one phase done and says another is still
+  running is a status report, so uncommitted work in it does not block.
+
+**What this does NOT close:**
+
+- **An agent can skip `spend`.** The script counts calls; it cannot see a dispatch that never called it.
+- **Reviewers that a plan or an owner's own rules add outside `gaspol-finish` are not counted.**
+- **The token saving is an estimate.** Measure it on the next consumer ticket.
+
 ### Single-Owner Gates (NEW in v1.30, IDS-21) — the same check ran three times on the same commit
 
 Canonical sources: `skills/gaspol-finish/SKILL.md` Steps 1-3, `skills/gaspol-research/SKILL.md`
@@ -1490,10 +1528,10 @@ tokens and a full suite about six minutes.
 **One owner.** `gaspol-finish` alone runs `gaspol-verify` (full), `plan-verifier`, Tier 1 review and
 `gaspol-sync-docs`. `gaspol-execute` Step 7 and the `gaspol-auto` post-run hand off to the finish
 offer and run none of them. Finish writes `verified: PASS @ <sha>` and `plan-verifier: CLEAN @ <sha>`
-to the ledger and reuses a line only when its sha equals `git rev-parse HEAD` and
+to the ledger. Until v1.36 it reused a line only when its sha equalled `git rev-parse HEAD` and
 `git status --porcelain` prints nothing. The sha is the anchor IDS-17 said "passed earlier" lacked.
-A `plan-verifier` re-run after a fix reads `<SHA>..HEAD` only (`skills/_shared/fix-loop.md`). Tier 1
-review is skipped with `gaspol-review: skipped — plan-verifier CLEAN @ <sha>`, and stays mandatory
+**That rule was the cause of IDS-27**: every commit made every result stale; see "The Chain That Ends". Tier 1
+review is skipped with `gaspol-review: skipped — plan-verifier ran @ <sha>`, and stays mandatory
 with no plan or when the user asks.
 
 **What this gives up, stated rather than discovered later:**
@@ -1670,15 +1708,12 @@ the wrong task — always reference the task-scoped brief. Everything pasted int
 everything a subagent prints back stays resident in the controller's context and is re-read
 every turn; this is the single largest token cost in a long build.
 
-**Five-round fix loop with escalation (v1.16).** Replaces "3 attempts then escalate to the
-user". Rounds 1-3 resume the same implementer with the findings verbatim (its context is
-intact); rounds 4-5 dispatch a **fresh** implementer **one model tier above** the stuck one,
-told a prior implementer already tried N times and to read the report file. Every round the
-fix report must carry the covering tests, the command run, and its output before the
-re-review is dispatched. Round 5 is a breaker, not a wall: **adjudicate** each open finding
-against the plan text with the spec as binding authority, record the ruling, continue — stop
-and ask only when every path forward is a guess. The re-review is scoped:
-`review-package <FIX_BASE> HEAD`, where `FIX_BASE` is the head the previous review saw.
+**Two-round fix loop (v1.36, was five rounds since v1.16).** Round 1 resumes the same implementer
+with every open finding in one batch. Round 2 dispatches a **fresh** one, **one model tier above**,
+for what is still open. The orchestrator closes Important findings itself from the fix diff and
+the covering test; only a Critical finding gets a scoped re-review agent
+(`review-package <FIX_BASE> HEAD`, where `FIX_BASE` is the head the previous review saw). After
+round 2: **adjudicate** and continue. Canonical: `skills/_shared/fix-loop.md`.
 
 **Pre-flight conflict matrix (v1.16) — BLOCKING, before the first dispatch.** Two row kinds,
 both required: one per pair of tasks sharing a file or interface (what one produces against
@@ -1690,7 +1725,7 @@ execution begins. Also enforced in `gaspol-execute` (Pre-Execution Step 6).
 
 **Phase 0 (v1.3):** invoke `gaspol-worktree` BEFORE concurrent dispatch — required for `independent-domains`, recommended for overlapping `plan-phases`. Parallel agents in a shared working directory race on files.
 
-**Continuous execution (v1.3):** once the task list is confirmed and the workspace is isolated, execute all tasks without pausing to check in between them. The only always-pause conditions: the fix loop trips its round-5 breaker and adjudication still leaves every path a guess, genuine ambiguity, Iron Law violation / destructive op, or all tasks complete. Update the visual task tracker instead of narrating each task.
+**Continuous execution (v1.3):** once the task list is confirmed and the workspace is isolated, execute all tasks without pausing to check in between them. The only always-pause conditions: the fix loop trips its breaker and adjudication still leaves every path a guess, genuine ambiguity, Iron Law violation / destructive op, or all tasks complete. Update the visual task tracker instead of narrating each task.
 
 Fresh subagent per task + two-stage review:
 
@@ -1698,7 +1733,7 @@ Fresh subagent per task + two-stage review:
 1. Implementer dispatched with the task-scoped brief path (never the plan), anti-placeholder rules, self-review
 2. Spec Review — reads ACTUAL CODE, compares to requirements line by line
 3. Code Quality Review — uses code-reviewer template, reviews commits between base SHA and HEAD
-4. If spec keeps failing, run the five-round fix loop; at the round-5 breaker adjudicate the open findings, and escalate only if every path forward is a guess
+4. If spec keeps failing, run the two-round fix loop; at its breaker adjudicate the open findings, and escalate only if every path forward is a guess
 
 **Mode `independent-domains`:** solve 2+ unrelated problems concurrently
 - **DAG lane scheduling (v1.8) BLOCKING** — declare each task's `deps` + `files` (DB table = synthetic `db:<name>` token), run `scripts/dag-lanes` → dependency **waves** + file-isolated **lanes**. Replaces the old all-or-nothing conflict check: one dependency no longer serializes the whole batch; independent tasks still parallelize, dependents wait for their wave. Matrix is the proof no two concurrent tasks touch the same file.
@@ -1731,16 +1766,18 @@ work that fails its own suite is not work you ask someone how to finish.
 Pre-finish verification chain (MANDATORY — all **four mandatory steps**, in order, none
 conditional on the diff):
 
-1. Run `gaspol-verify` (all 4 layers) — **every time**, even if it already passed earlier in the
-   session. That skip permission was revoked in IDS-17: with Step 0 gone this is the only step
-   that runs the suite, and an optional step whose backstop was deleted collapses into nothing
-   running at all.
-2. Run `plan-verifier` agent **BLOCKING** (step-level, evidence-based, spot-check 3 random FOUND items).
-   If BLOCKING → return to execute, fix, re-run. Do not waste a review pass on code about to change.
-3. Run `gaspol-review` at **Tier 1** — **BLOCKING** on any Critical finding that survives the
-   Step 2.5 refutation pass. Fix and re-run before proceeding.
+1. Run `gaspol-verify`: static checks, gates, placeholder scan, design audit. Its unit, build and
+   full-suite commands wait for the Final Run; Step 2 is its Layer 2 and Step 2b its Live App Check.
+2. Run `plan-verifier` **BLOCKING**, once (step-level, evidence-based, spot-check 3 random FOUND
+   items). Step 2b runs `gaspol-qa` once.
+3. Run `gaspol-review` at **Tier 1**, only when step 2 did not run or the user asks — **BLOCKING**
+   on any Critical finding that survives the Step 2.5 refutation pass.
+   Findings from 2, 2b and 3 are collected, then fixed in one batch (v1.36).
 4. Run `gaspol-sync-docs` (update CLAUDE.md) — evidence-gated: on a structural change CLAUDE.md
    must appear in the branch diff.
+
+Last, **the Final Run**: the full suite once on the final code, or a reused result when
+`gate-budget fresh` says no code changed. BLOCKING blocks the merge options, not the next step.
 
 Then **one** `AskUserQuestion` carrying the offer (`[Jalankan /security-review]` / `[Lewati]`):
 
@@ -1769,12 +1806,12 @@ And when the offer IS taken, a finding still BLOCKS every merge option until it 
 **preserved by position** rather than by repetition. The ordering rule itself is unchanged and
 still applies inside every fix round.
 
-**The bound (v1.19, unchanged).** "Fix and re-run" once appeared four times with no round cap, no
+**The bound (v1.19, rewritten in v1.36).** "Fix and re-run" once appeared four times with no round cap, no
 scoping and no ordering rule, so IDS-8's chain ran roughly eleven agent dispatches, five on the
 same finding class. [skills/_shared/fix-loop.md](skills/_shared/fix-loop.md) is the single source
 of the loop rule for `gaspol-parallel` and `gaspol-finish` alike — the cap's **number is
-deliberately not repeated** in either caller. A BLOCKING gate records the SHA it audited and the
-re-run reads `<SHA>..HEAD`, the fix diff and nothing else. The bound shortens **rounds**, and
+deliberately not repeated** in either caller. A gate records the SHA it
+read and does not run again on this ticket. The bound shortens **rounds**, and
 `tests/ticket-scripts/test-finish-fix-loop.sh` fails if any of the four mandatory steps is dropped
 or if either offer disappears entirely — an offer nobody is shown is a deletion wearing a
 different word.
@@ -1904,9 +1941,9 @@ Post-run: consolidated report, then the finish offer. The verify chain and plan-
 ## gaspol Ticket Counter
 
 Prefix: IDS
-Last ticket: IDS-26
+Last ticket: IDS-27
 
 ---
 
-**Version:** 1.35.0
-**Last Updated:** November 2026
+**Version:** 1.36.0
+**Last Updated:** December 2026

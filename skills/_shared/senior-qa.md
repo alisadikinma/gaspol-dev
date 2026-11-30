@@ -153,6 +153,8 @@ is to prove the finding wrong. The verdict line is final only after this step.
 - Default to REFUTED if the refuter cannot build a concrete case that the finding is real.
 - A refuted UX-4 finding is dropped like any refuted finding. An unverifiable UX-4 finding is kept (fail-safe) and blocks.
 - Refuted → dropped.
+- PRE-EXISTING → never BLOCKING, recorded in `## Utang terbuka`. The refuter must quote the code that
+  is unchanged in `BASE..HEAD` and causes the defect. Without that proof it is not pre-existing.
 - Unverifiable → kept (fail-safe). Unverifiable means the refuter cannot decide either way, not
   that it is unsure.
 
@@ -211,9 +213,9 @@ form when the pre-run was not red.
 
 - A BLOCKING line sends the ticket back to fixing, bounded by `skills/_shared/fix-loop.md`; the cap
   is not repeated here.
-- A re-run after BLOCKING covers the rules that failed plus the rules touched by `<sha>..HEAD`, where
-  `<sha>` is the one in the BLOCKING line. The failed ids are every id on both sides of the `;`.
-- `PASS @ <sha>` is reused only when the sha equals `git rev-parse HEAD` and `git status --porcelain` prints nothing. This is the single-owner rule of IDS-21.
+- The agent runs once per ticket. After a fix the orchestrator checks the failed ids only, as
+  `gaspol-qa` Step 10 says. The failed ids are every id on both sides of the `;`.
+- A recorded result stays valid for this ticket: a later commit does not reopen it (`skills/_shared/fix-loop.md`).
 
 ## 10. What this protocol does NOT do
 
