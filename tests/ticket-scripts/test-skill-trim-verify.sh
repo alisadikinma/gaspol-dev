@@ -26,7 +26,7 @@ has() { grep -qF -- "$2" "$1"; }
 # not a heading — a heading survives a trim that gutted the gate underneath it.
 GATES=(
   'iron-law|NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE'
-  'fresh-definition|executed RIGHT NOW in this session'
+  'fresh-definition|"Fresh" means run on the code as it is now: in this session, or recorded'
   'gate-function-identify|If you cannot name a command, you cannot make the claim.'
   'gate-function-run|Execute the FULL command. Not a subset. Not a dry run. Not from cache.'
   'gate-function-only-then|Make the claim. Quote the evidence. Show the output.'
@@ -82,7 +82,7 @@ GATES=(
   'layer-1-must-pass|All must pass before Layer 2.'
   'structural-colour-list|`background-color`, `border-color`, `fill`, `stroke`, and the Tailwind `bg-[…]`/`text-[…]`/`border-[…]` forms) **BLOCK**'
   'decorative-colour-list|(`box-shadow`, `text-shadow`, `outline-color`, anything with alpha) WARN'
-  'failure-handling|Re-run the FULL verification (not just the failed layer)'
+  'failure-handling|Re-run only the failed check and the tests covering the fix.'
 )
 
 echo "test-skill-trim-verify: positive control (has must reject a string the file lacks)..."

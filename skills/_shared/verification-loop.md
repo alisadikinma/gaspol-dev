@@ -65,6 +65,14 @@ another group surfaces at the final run, where the fix is still one `git bisect`
 in the full run is fixed and then re-run from that failing group (On failure, point 3), not from
 the whole suite. The checkpoint states which group ran and why the full suite was or was not due.
 
+**One run, one record.** When that last-phase run passes, write
+`full-suite: PASS @ \`<sha>\`` to the ledger `## Log`; `gaspol-finish` reuses it while the code is
+unchanged. Run `gate-budget spend <TICKET> full-suite` (in `skills/gaspol-finish/scripts/`, through
+`$CLAUDE_PLUGIN_ROOT`) before it. Exit 1: leave the full suite to finish. Exit 3: STOP and ask.
+When an implementer's report quotes a command, its output and exit code, read the diff and
+do not run the same command again on the same code. The phase ladder and the final full run are the
+independent checks.
+
 **A level that does not apply is skipped EXPLICITLY, with the reason, in the checkpoint.** A silent
 skip is a placeholder-grade lie — the rule the Validation Ladder has carried since v1.8.
 

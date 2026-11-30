@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# gate-budget — the whole-ticket limit on expensive end-of-ticket gates (IDS-27).
+#
+# Why a script: the limit used to be prose, counted per gate, and every commit invalidated every
+# gate that had passed. One real ticket ran plan-verifier seven times and spent over four hours
+# in gaspol-finish. Nothing counted, so nothing stopped.
+#
+# Usage:
+#   gate-budget spend <TICKET> <gate> [--owner "<reason>"]   call BEFORE the gate runs
+#   gate-budget fresh <sha>                                  may a result recorded at <sha> be reused?
+#   gate-budget show  <TICKET>                               print what was spent
+#
+# Gates and limits per ticket (no limit is stated anywhere else):
+#   plan-verifier 1, senior-qa 1, review 1, fix-round 2, full-suite 2
+#
+# The record is .gaspol/budget/<TICKET>.tsv in the work tree. It is keyed by ticket, never by
+# commit, so a new commit does not refill it. --owner records ONE extra run the owner asked for.
+#
+# Exit codes:
+#   0  spend: allowed and recorded.  fresh: only neutral paths changed since <sha>
+#   1  spend: budget used, do NOT run the gate.  fresh: code changed, do not reuse
+#   3  UNKNOWN: bad input, not a git work tree, unreadable record. STOP and ask; never run the gate
+set -uo pipefail
+
+unknown() { echo "gate-budget: UNKNOWN — $1" >&2; exit 3; }
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || unknown "not inside a git work tree"
+CMD="${1:-}"
+
+limit_of() {
+    case "$1" in
+        plan-verifier|senior-qa|review) echo 1 ;;
+        fix-round|full-suite)           echo 2 ;;
+        *) return 1 ;;
+    esac
+}
+
+ticket_file() {
+    [[ "${1:-}" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || unknown "bad ticket id '${1:-}'"
+    FILE="$ROOT/.gaspol/budget/$1.tsv"
+    if [ -e "$FILE" ] && { [ ! -f "$FILE" ] || [ ! -r "$FILE" ]; }; then
+        unknown "cannot read $FILE"   # never read an unreadable record as an unused budget
+    fi
+}
+
+case "$CMD" in
+spend)
+    ticket_file "${2:-}"
+    GATE="${3:-}"
+    LIMIT="$(limit_of "$GATE")" || unknown "unknown gate '$GATE'"
+    OWNER=""
+    if [ "$#" -gt 3 ]; then
+        { [ "$4" = "--owner" ] && [ "$#" -eq 5 ]; } || unknown "usage: spend <TICKET> <gate> [--owner \"<reason>\"]"
+        OWNER="$(printf '%s' "$5" | tr '\t\n' '  ')"
+        [ -n "${OWNER// /}" ] || unknown "--owner needs a reason"
+    fi
+    USED=0
+    if [ -f "$FILE" ]; then
+        # Owner-approved runs are extra, so they do not count against the limit.
+        USED="$(awk -F '\t' -v g="$GATE" '$1 == g && $4 == "" { n++ } END { print n + 0 }' "$FILE")" \
+            || unknown "cannot read $FILE"
+    fi
+    if [ -z "$OWNER" ] && [ "$USED" -ge "$LIMIT" ]; then
+        echo "gate-budget: USED — $GATE ran $USED of $LIMIT for $2. Do not run it again: settle the open findings and go on."
+        exit 1
+    fi
+    HEAD_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo none)"
+    { mkdir -p "${FILE%/*}" \
+        && printf '%s\t%s\t%s\t%s\n' "$GATE" "$HEAD_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$OWNER" >> "$FILE"; } 2>/dev/null \
+        || unknown "cannot write $FILE"
+    if [ -n "$OWNER" ]; then
+        echo "gate-budget: OK — $GATE for $2, one extra run approved by the owner: $OWNER"
+    else
+        echo "gate-budget: OK — $GATE run $((USED + 1)) of $LIMIT for $2"
+    fi
+    ;;
+show)
+    ticket_file "${2:-}"
+    if [ -f "$FILE" ]; then cat "$FILE"; else echo "gate-budget: nothing spent for $2"; fi
+    ;;
+fresh)
+    SHA="${2:-}"
+    [ -n "$SHA" ] || unknown "fresh needs a sha"
+    git rev-parse --verify -q "$SHA^{commit}" >/dev/null || unknown "no such commit '$SHA'"
+    git merge-base --is-ancestor "$SHA" HEAD 2>/dev/null || unknown "$SHA is not an ancestor of HEAD"
+    # --no-renames: a file moved out of the code must still show up as a deleted code path.
+    # `git diff <sha>` covers commits, staged and unstaged changes; ls-files adds untracked files.
+    CHANGED="$(git -C "$ROOT" -c core.quotePath=false diff --no-renames --name-only "$SHA" --)" || unknown "git diff failed"
+    NEW="$(git -C "$ROOT" -c core.quotePath=false ls-files --others --exclude-standard)" || unknown "git ls-files failed"
+    CODE="$(printf '%s\n%s\n' "$CHANGED" "$NEW" | awk 'NF && !/^\.gaspol\// && !/^docs\/plans\// && $0 != "CLAUDE.md"')"
+    if [ -n "$CODE" ]; then
+        echo "gate-budget: CHANGED since $SHA"
+        printf '%s\n' "$CODE" | awk 'NR <= 5 { print "    " $0 }'
+        exit 1
+    fi
+    echo "gate-budget: FRESH — nothing but plans, the ledger and root CLAUDE.md changed since $SHA"
+    ;;
+*)
+    unknown "usage: gate-budget spend <TICKET> <gate> [--owner \"<reason>\"] | fresh <sha> | show <TICKET>"
+    ;;
+esac

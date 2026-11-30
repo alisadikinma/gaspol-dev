@@ -52,14 +52,15 @@ drop=$(git diff -- "$AUTO" | grep -F 'verified: PASS @' || true)
 # (c) finish contract
 fin=$(cat "$FIN")
 for lit in 'verified: PASS @' 'plan-verifier: CLEAN @' 'git rev-parse HEAD' 'git status --porcelain' \
-           'gaspol-review: skipped — plan-verifier CLEAN @'; do
+           'gaspol-review: skipped — plan-verifier ran @'; do
   has "$lit" "$fin" || fail "gaspol-finish missing literal: $lit"
 done
 # IDS-21: reuse line read from the ledger, never from memory
 mem=$(printf '%s\n' "$fin" | grep -iF 'never' | grep -iF 'memory' || true)
 [ -n "$mem" ] || fail "gaspol-finish does not say the line is read from the ledger, never from memory"
-rerun=$(printf '%s\n' "$fin" | grep -F 'plan-verifier' | grep -F '<SHA>..HEAD' || true)
-[ -n "$rerun" ] || fail "gaspol-finish plan-verifier re-run sentence lacks <SHA>..HEAD"
+# IDS-27: plan-verifier runs once per ticket, and reuse is decided by changed code, not by sha equality
+has 'It is never dispatched again after a fix.' "$fin" || fail "gaspol-finish may dispatch plan-verifier again"
+has 'gate-budget" fresh <sha>' "$fin" || fail "gaspol-finish does not decide reuse with gate-budget fresh"
 nop=$(printf '%s\n' "$fin" | tr '\n' ' ' | grep -oiE 'mandatory[^.]{0,60}(no plan|Step 2 was skipped)[^.]*' || true)
 [ -n "$nop" ] || fail "gaspol-finish does not make the review mandatory when there is no plan"
 bt=$(printf '%s\n' "$fin" | grep -iE 'unbackticked|garbled' || true)
@@ -77,16 +78,7 @@ done
 cap=$(printf '%s\n' "$fin" | grep -iE '(cap|rounds?)[^.]*\b(five|5)\b' || true)
 [ -z "$cap" ] || fail "gaspol-finish restates the fix-loop round cap"
 
-# (f) edge cases as executable reuse rule: same sha+clean reuse, else rerun
-reuse() { # $1 ledger sha  $2 head sha  $3 dirty(0/1)
-  case "$1" in \`[0-9a-f]*\`) s=${1//\`/} ;; *) echo rerun; return ;; esac
-  if [ "$s" = "$2" ] && [ "$3" = 0 ]; then echo reuse; else echo rerun; fi
-}
-[ "$(reuse '`abc1234`' abc1234 0)" = reuse ] || fail "same SHA + clean tree must reuse"
-[ "$(reuse '`abc1234`' abc1234 1)" = rerun ] || fail "same SHA + dirty tree must rerun"
-[ "$(reuse '`abc1234`' def5678 0)" = rerun ] || fail "different SHA must rerun"
-[ "$(reuse 'abc1234' abc1234 0)" = rerun ] || fail "unbackticked SHA must be treated as missing"
-[ "$(reuse '' abc1234 0)" = rerun ] || fail "missing line must rerun"
+# (f) the reuse rule is executable now: test-gate-budget.sh covers `gate-budget fresh` (IDS-27)
 
 # (g) ledger-gate must still accept a ledger carrying the new finish lines
 GATE="$PWD/skills/gaspol-verify/scripts/ledger-gate"

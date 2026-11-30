@@ -194,8 +194,8 @@ has 'the domain pre-run was red and no finding survived; `<RULE-ids>` lists the 
 has '`senior-qa: not run — <reason>`'
 has '`senior-qa: N/A — <reason>`'
 has 'The reason after the dash is mandatory and an empty one is refused.'
-has 'A re-run after BLOCKING covers the rules that failed plus the rules touched by `<sha>..HEAD`'
-has '`PASS @ <sha>` is reused only when the sha equals `git rev-parse HEAD` and `git status --porcelain` prints nothing.'
+has 'The agent runs once per ticket. After a fix the orchestrator checks the failed ids only'
+has 'Without that proof it is not pre-existing.'
 note "four ledger lines, mandatory reason, re-run scope and the reuse rule"
 
 echo "test-senior-qa: the verified cases pointer..."
@@ -273,7 +273,7 @@ PYMUT
     mutate proto  'axe not-run line weakened'        'never a pass.'  'counts as a pass.'
     mutate proto  'mobile install line altered'      'npx -y @mobilenext/mobile-mcp@latest' 'npx -y mobile-mcp'
     mutate proto  'mobile not-run reason dropped'    'not run — mobile-mcp not installed' 'not run'
-    mutate proto  'ledger reuse rule weakened'       'prints nothing.' 'prints anything.'
+    mutate proto  'pre-existing without proof'       'Without that proof it is not pre-existing.' ''
     mutate proto  'hard limit: production hosts'     'Never connect to a production host and never use production credentials.' 'Production hosts are fine to test.'
     mutate proto  'hard limit: external services'    'to any external service (no web search, no NotebookLM, no upload)' 'to NotebookLM when useful'
     mutate proto  'hard limit: web research oracle'  'never from web research.' 'also from web research.'
@@ -302,7 +302,7 @@ PYMUT
     mutate agent  'agent hard limit: network fetch'  'The only network fetch allowed is the pinned axe-core file.' 'Any fetch is fine.'
     mutate agent  'agent hard limit: app url'        'Drive only the app URL the orchestrator passed in section 1.' 'Drive any URL.'
     mutate agent  'agent hard limit: evidence path'  'The only path you write is `.gaspol/qa/<TICKET>/` (gitignored).' 'Write anywhere.'
-    mutate proto  'ledger re-run scope narrowed'     'plus the rules touched by' 'without the rules touched by'
+    mutate proto  'agent may run again'              'The agent runs once per ticket.' ''
     mutate proto  'owner rule: never closed'         'TIDAK PERNAH ditutup lalu dibuka lagi' 'boleh ditutup lalu dibuka lagi'
     mutate proto  'owner rule: headed'               'Headless ditolak' 'Headless boleh'
     mutate proto  'owner rule: 60 s timeout'         'Jangan pakai timeout panjang (60 detik)' 'Pakai timeout panjang (60 detik)'

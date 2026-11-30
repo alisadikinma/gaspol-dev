@@ -65,8 +65,8 @@ has "$CLAUDEMD" "task-brief" \
     "expected CLAUDE.md to document scripts/task-brief"
 has "$CLAUDEMD" "re-review-prompt.md" \
     "expected CLAUDE.md to document re-review-prompt.md"
-has "$CLAUDEMD" "five-round\|5-round\|five rounds" \
-    "expected CLAUDE.md to describe the five-round fix loop"
+has "$CLAUDEMD" "Two-round fix loop" \
+    "expected CLAUDE.md to describe the two-round fix loop (IDS-27)"
 has "$CLAUDEMD" "conflict matrix" \
     "expected CLAUDE.md to describe the pre-flight conflict matrix"
 

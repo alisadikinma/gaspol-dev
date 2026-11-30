@@ -43,7 +43,7 @@ If `gaspol-worktree` reports you are already in a linked worktree, proceed — d
 Once the task list is confirmed and the workspace is isolated, **execute all tasks continuously — do not pause to check in between tasks.** Fresh subagent per task already prevents context drift; mid-run "Should I continue?" prompts and per-task progress summaries waste the user's time. The user asked you to execute the plan, so execute it.
 
 **The only reasons to stop mid-run:**
-- The fix loop trips its round-5 breaker AND adjudicating the open findings still leaves every path forward a guess (see The Fix Loop).
+- The fix loop trips its breaker AND adjudicating the open findings still leaves every path forward a guess (see The Fix Loop).
 - A genuine ambiguity in a task blocks progress (ask via AskUserQuestion).
 - An Iron Law violation or destructive operation is required (always pause).
 - All tasks complete.
@@ -204,9 +204,8 @@ never `HEAD~1`, which silently drops all but the last commit of a multi-commit f
 ### Phase 3: Final Review + Integration
 
 **Mode `plan-phases`:** After ALL phases complete:
-1. Run `gaspol-review` on the full changeset
-2. Run `plan-verifier` agent (BLOCKING — step-level evidence-based)
-3. Present the finish offer per [_shared/finish-offer.md](../_shared/finish-offer.md) — three
+1. Run no end-of-ticket gate here. `gaspol-finish` owns them and runs each once.
+2. Present the finish offer per [_shared/finish-offer.md](../_shared/finish-offer.md) — three
    options, the user picks. Finishing is not the automatic next step, and deferring writes a
    ledger cursor rather than being forgotten. Do not restate the modal here.
 
@@ -270,9 +269,9 @@ must leave a truthful state, not a stale one: (a) tick the task's `## Checklist`
 - If task is genuinely blocked by missing infrastructure, skip and note for user
 
 ### Spec Review Keeps Failing
-- Run The Fix Loop: rounds 1-3 resume the implementer, rounds 4-5 bring fresh eyes one model
+- Run The Fix Loop: resume the implementer first, then bring fresh eyes one model
   tier up. Do not blind-retry the same model with nothing changed.
-- If the round-5 breaker trips, something may be wrong with the spec rather than the
+- If the breaker trips, something may be wrong with the spec rather than the
   implementation. Adjudicate each open finding and record the ruling.
 - Escalate to the user only when adjudication leaves every path forward a guess. Present:
   what was attempted across the rounds, what keeps failing, proposed resolution.

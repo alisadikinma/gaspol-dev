@@ -47,11 +47,11 @@ PYEOF
 }
 
 echo "test-finish-fix-loop: the loop lives in ONE file..."
-[ -f "$LOOP" ] || fail "skills/_shared/fix-loop.md does not exist — the five-round loop still lives inside gaspol-parallel, where gaspol-finish cannot reach it without loading 30KB of unrelated skill"
-claim "$LOOP" "fix-loop" "Five rounds maximum" || exit 1
+[ -f "$LOOP" ] || fail "skills/_shared/fix-loop.md does not exist — the loop still lives inside gaspol-parallel, where gaspol-finish cannot reach it without loading 30KB of unrelated skill"
+claim "$LOOP" "fix-loop" "Two rounds maximum" || exit 1
 claim "$LOOP" "fix-loop" "FIX_BASE" || exit 1
 claim "$LOOP" "fix-loop" "the head the previous review saw" || exit 1
-claim "$LOOP" "fix-loop" "Round 5 is the breaker, not a wall" || exit 1
+claim "$LOOP" "fix-loop" "Round 2 is the breaker, not a wall" || exit 1
 claim "$LOOP" "fix-loop" "every path forward is a guess" || exit 1
 
 echo "test-finish-fix-loop: both callers reference it, neither re-states it..."
@@ -60,9 +60,9 @@ for f in "$FIN" "$PAR"; do
         || fail "$(basename "$(dirname "$f")") does not reference skills/_shared/fix-loop.md — an unreferenced shared file is the kb_local defect again: documented in one place, read by nothing"
 done
 # A second copy of the cap is how the two drift apart. One source, or it is not shared.
-COPIES=$(grep -rl "Five rounds maximum" "$REPO_ROOT/skills" 2>/dev/null | wc -l | tr -d ' ')
+COPIES=$(grep -rl "Two rounds maximum" "$REPO_ROOT/skills" 2>/dev/null | wc -l | tr -d ' ')
 [ "$COPIES" = "1" ] \
-    || fail "'Five rounds maximum' appears in $COPIES files under skills/ — it must appear in exactly one (skills/_shared/fix-loop.md); a duplicated rule is a rule that will disagree with itself"
+    || fail "'Two rounds maximum' appears in $COPIES files under skills/ — it must appear in exactly one (skills/_shared/fix-loop.md); a duplicated rule is a rule that will disagree with itself"
 
 echo "test-finish-fix-loop: cheap gates run before expensive ones..."
 claim "$FIN" "finish" "before dispatching any agent" || exit 1
@@ -87,9 +87,9 @@ claim "$FIN" "finish" "references/offers.md" || exit 1
 grep -q "Step 0's checks" "$FIN" \
     && fail "gaspol-finish's Fix Loop still points at Step 0's checks — that section no longer exists"
 
-echo "test-finish-fix-loop: re-runs are scoped, not whole-branch..."
-claim "$FIN" "finish" "record the SHA that verdict saw" || exit 1
-claim "$FIN" "finish" "re-runs a gate scopes to that SHA" || exit 1
+echo "test-finish-fix-loop: gates are not re-run after a fix (IDS-27)..."
+claim "$FIN" "finish" "with the SHA it read" || exit 1
+claim "$FIN" "finish" "No gate is dispatched again." || exit 1
 
 echo "test-finish-fix-loop: the four MANDATORY steps are still all there..."
 # IDS-17 cut the chain from six to four. The four below are what remains

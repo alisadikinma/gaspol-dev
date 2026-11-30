@@ -17,7 +17,7 @@ Three layers: **Technical** (builds, tests, types pass), **Plan Fidelity** (code
 NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
 ```
 
-"Fresh" means executed RIGHT NOW in this session, not remembered from earlier, not assumed from a subagent report, not inferred from a partial check. Run the command. Read the output. Only then speak.
+"Fresh" means run on the code as it is now: in this session, or recorded in the ledger at a SHA for which `"$CLAUDE_PLUGIN_ROOT/skills/gaspol-finish/scripts/gate-budget" fresh <sha>` exits 0. Not remembered from earlier, not assumed from a subagent report, not inferred from a partial check. Read the output. Only then speak. Fresh evidence is not run again.
 
 ---
 
@@ -35,7 +35,7 @@ Every claim of completion, success, or readiness passes through these five steps
 
 ## Layer 1: Technical Verification
 
-Run every applicable check. All must pass before Layer 2. Read `references/layer-1-gates.md` for exit-code tables, line formats and the reasons behind the gates below.
+Run every applicable check. All must pass before Layer 2. **Called from `gaspol-finish`:** its Final Run owns the unit, build and full-suite commands, its Step 2 is Layer 2 and its Step 2b is the Live App Check; do not run them here. Read `references/layer-1-gates.md` for exit-code tables, line formats and the reasons behind the gates below.
 
 ### Derive the commands -- run `detect-stack`, never hardcode npm
 
@@ -208,10 +208,10 @@ Stop immediately if you catch yourself doing any of these:
 - **Hedging language**: Using "should work", "probably fine", "seems to pass" -- RUN the verification
 - **Premature satisfaction**: Feeling done before running commands -- you are NOT done
 - **About to commit**: Reaching for `git add` without fresh verification -- STOP and verify
-- **Trusting subagents**: A subagent said "success" -- verify independently with your own commands
+- **Trusting subagents**: A subagent said "success" -- read the diff; the one full run is the independent check
 - **Partial checking**: "Linter passed" does not mean "tests pass" does not mean "build succeeds" -- run ALL checks
-- **Stale evidence**: "It passed 10 minutes ago" -- run it AGAIN, code changed since then
-- **Scope reduction**: "I'll just check the files I changed" -- run FULL suite, you may have broken something else
+- **Stale evidence**: "It passed 10 minutes ago" -- ask `gate-budget fresh`; rerun only if code changed
+- **Scope reduction**: "I'll just check the files I changed" -- the full suite runs once, on the final code
 - **Output skimming**: Reading the first line of test output and assuming the rest is fine -- read ALL of it
 
 ---
@@ -226,14 +226,10 @@ When your internal monologue produces one of these excuses, override it with the
 | "I'm confident" | Confidence is not evidence. Run the command. |
 | "Just this once" | No exceptions. The one time you skip is the time it fails. |
 | "Linter passed" | Linter checks style. Compiler checks types. Tests check behavior. Three different things. |
-| "Agent said success" | Agents can be wrong. Verify independently. |
 | "Partial check is enough" | Partial proves nothing about what you did not check. |
 | "Plan is basically followed" | Compare explicitly, line by line. "Basically" hides gaps. |
 | "Only one placeholder, doesn't matter" | One placeholder is a symptom. There are probably more. Report it. |
 | "The placeholder will be replaced later" | Later means never. Report it now. Fix it now. |
-| "It's just a small change" | Small changes break big systems. Verify like any other change. |
-| "The user is in a hurry" | A false completion claim wastes more time than verification takes. |
-| "I already checked something similar" | Similar is not identical. Check THIS specific claim. |
 
 ---
 
@@ -242,4 +238,4 @@ When your internal monologue produces one of these excuses, override it with the
 Order: `gaspol-execute` (calls this skill after all phases) --> `gaspol-verify` --> `gaspol-sync-docs` --> `gaspol-review`.
 
 ### Failure Handling
-If any verification layer fails: do NOT proceed to sync-docs or review. Report the specific failures with evidence. Fix the issues. Re-run the FULL verification (not just the failed layer). Proceed only when all layers pass.
+If any verification layer fails: do NOT proceed to sync-docs or review. Report the specific failures with evidence. Fix the issues. Re-run only the failed check and the tests covering the fix. Proceed when every layer has passed. The fix loop is bounded by `skills/_shared/fix-loop.md`.

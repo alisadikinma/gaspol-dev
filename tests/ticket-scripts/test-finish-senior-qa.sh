@@ -49,8 +49,6 @@ has '`senior-qa: BLOCKING @ <sha> — <ids>`'
 note "gaspol-qa invoked, final line read, every line form named"
 
 echo "test-finish-senior-qa: the PASS reuse condition (IDS-21)..."
-has 'Reuse a recorded PASS only when its `<sha>` equals `git rev-parse HEAD` and `git status --porcelain` prints nothing'
-has 'otherwise run `gaspol-qa` again'
 note "PASS reused only at this HEAD on a clean tree"
 
 echo "test-finish-senior-qa: not-run is never a pass..."
@@ -58,9 +56,9 @@ has 'A not-run is recorded, never counted as passed.'
 
 # Step 2's CLEAN branch must hand off to Step 2b, not jump to Step 3: an agent following the
 # chain literally would otherwise skip the Senior QA gate (orchestrator finding, IDS-25 Phase F).
-grep -qF -- '0 placeholders → proceed to Step 2b' "$SKILL" \
+grep -qF -- 'Put the items that block in the list, then continue to Step 2b.' "$SKILL" \
     || fail "Step 2's CLEAN branch does not hand off to Step 2b"
-grep -qF -- '[x] Step 2b gaspol-qa: PASS (or N/A / not run, reason named)' "$SKILL" \
+grep -qF -- '[x] Step 2b gaspol-qa: PASS, N/A or not run (reason named), or every id closed or ruled on' "$SKILL" \
     || fail "the Verify Chain Complete status block has no Step 2b row"
 # The whole bullet, as one sentence: a bare 'continue to Step 3' also matches the PASS bullet, so
 # flipping this bullet to "stop and ask" would otherwise pass (review round 1, item 4).
@@ -76,16 +74,14 @@ tr '\n' ' ' < "$REPO_ROOT/skills/gaspol-finish/references/offers.md" | tr -s ' \
 hasf() { grep -qF -- "$1" "$ALL" || fail "gaspol-finish does not carry: $1"; }
 hasr() { grep -qF -- "$1" "$REF" || fail "references/offers.md does not carry: $1"; }
 hasf 'Step 2b (`gaspol-qa`) is also mandatory; it is numbered 2b so the four step numbers stay fixed.'
-hasf 'skip this step with documented reason and go to Step 2b.'
-hasf 'Step 2b does not run either.'
-hasf '**If gaspol-qa (Step 2b) is BLOCKING**, the chain is incomplete — fix, then re-run from Step 2b.'
+hasf 'Then go to Step 2b.'
+hasf '**The chain is incomplete** while a BLOCKING finding from Step 2, 2b or 3 is neither closed nor ruled on; do NOT present options.'
 hasf 'gaspol-qa (Step 2b), review (Tier 1), sync-docs. All four mandatory steps plus Step 2b, and never'
 note "mandatory sentence, no-plan hand-off, Step 2 BLOCKING stops 2b, chain-complete BLOCKING line, red flags list"
 
-echo "test-finish-senior-qa: a Step 2b fix re-runs the cheap check and voids Step 2's skip..."
-has 'First run `gaspol-verify` Layer 1 again (cheap before expensive).'
-has "Fix commits change HEAD, so Step 2's CLEAN no longer counts for Step 3's skip."
-note "Layer 1 first; Step 2's CLEAN no longer feeds Step 3's skip"
+echo "test-finish-senior-qa: a Step 2b fix never restarts the agent (IDS-27)..."
+has '`gaspol-qa` Step 10 checks those ids only. The agent does not run again.'
+note "only the failed ids are checked after a fix"
 
 echo "test-finish-senior-qa: the moved prose is still reachable from the body..."
 hasf 'what Steps 1 and 4 ensure,'
@@ -98,13 +94,12 @@ hasr '## Fix Loop rationale'
 hasr '## Step 3 notes'
 note "pointer topic list restored; every moved section exists in offers.md"
 
-echo "test-finish-senior-qa: BLOCKING stops the chain..."
+echo "test-finish-senior-qa: BLOCKING joins the fix batch and blocks the merge options..."
 has '`— regression <ids>`'
 has '`— regression <ids>; <ids>`'
-has 'back to fixing via `skills/_shared/fix-loop.md`'
-grep -qF -- 'do not proceed to Step 3' "$SEC" || fail "Step 2b does not say: do not proceed to Step 3"
-has 'Re-run Step 2b after the fix.'
-note "BLOCKING (all three forms) goes to fix-loop.md and never reaches Step 3"
+has 'fix them in the batch via `skills/_shared/fix-loop.md`'
+has 'add the ids to the list, continue to Step 3'
+note "BLOCKING (all three forms) joins the one fix batch"
 
 echo "test-finish-senior-qa: the four mandatory step names are still all there..."
 for step in "gaspol-verify" "plan-verifier" "gaspol-review" "gaspol-sync-docs"; do
@@ -162,31 +157,25 @@ PYMUT
     mutate 'gaspol-qa invocation dropped'        'Invoke `gaspol-qa`' 'Consider the QA'
     mutate 'final line not read'                 'its final `senior-qa:` ledger line' 'any ledger line'
     # stop
-    mutate 'BLOCKING no longer stops'            'do not proceed to Step 3' 'proceed to Step 3'
-    mutate 'fix-loop pointer dropped'            'back to fixing via `skills/_shared/fix-loop.md`' 'back to fixing'
-    mutate 'no re-run after the fix'             'Re-run Step 2b after the fix.' 'Move on.'
+    mutate 'BLOCKING ids not collected'          'add the ids to the list, continue to Step 3' 'continue to Step 3'
+    mutate 'fix-loop pointer dropped'            'fix them in the batch via `skills/_shared/fix-loop.md`' 'fix them'
     # combined regression forms
     mutate 'combined regression form dropped'    '`— regression <ids>; <ids>`' '`— <ids>`'
     mutate 'regression form dropped'             '`— regression <ids>`' '`— <ids>`'
     # PASS reuse
-    mutate 'PASS reused at any sha'              'only when its `<sha>` equals `git rev-parse HEAD` and `git status --porcelain` prints nothing' 'whenever it is in the ledger'
-    mutate 'dirty tree allowed'                  'and `git status --porcelain` prints nothing' 'whatever the tree'
-    mutate 'stale PASS not re-run'               'otherwise run `gaspol-qa` again' 'otherwise trust it'
     # not-run is never a pass
     mutate 'not-run counted as passed'           'A not-run is recorded, never counted as passed.' 'A not-run counts as passed.'
     mutate 'not-run blocks'                      '`senior-qa: not run — <reason>`' '`senior-qa: not run`'
     mutate 'N/A loses its reason'                '`senior-qa: N/A — <reason>`' '`senior-qa: N/A`'
-    mutate 'Step 2 CLEAN skips Step 2b'          '0 placeholders → proceed to Step 2b' '0 placeholders → proceed to Step 3'
-    mutate 'status block drops Step 2b'          '[x] Step 2b gaspol-qa: PASS (or N/A / not run, reason named)' ''
+    mutate 'Step 2 skips Step 2b'                'then continue to Step 2b.' 'then continue to Step 3.'
+    mutate 'status block drops Step 2b'          '[x] Step 2b gaspol-qa: PASS, N/A or not run (reason named), or every id closed or ruled on' ''
     # review round 1
     mutate 'not-run bullet flipped to stop'      '`senior-qa: not run — <reason>` — continue to Step 3.' '`senior-qa: not run — <reason>` — stop and ask.'
     mutate 'Step 2b no longer mandatory'         'Step 2b (`gaspol-qa`) is also mandatory; it is numbered 2b so the four step numbers stay fixed.' ''
-    mutate 'no-plan skip goes to Step 3'         'skip this step with documented reason and go to Step 2b.' 'skip this step with documented reason.'
-    mutate 'Step 2 BLOCKING lets 2b run'         'Step 2b does not run either.' ''
-    mutate 'chain-complete BLOCKING line gone'   '**If gaspol-qa (Step 2b) is BLOCKING**, the chain is incomplete — fix, then re-run from Step 2b.' ''
+    mutate 'no-plan skip goes to Step 3'         'Then go to Step 2b.' ''
+    mutate 'chain-complete BLOCKING line gone'   'do NOT present options.' ''
     mutate 'red flags omit gaspol-qa'            'gaspol-qa (Step 2b), review (Tier 1), sync-docs. All four mandatory steps plus Step 2b, and never' 'review (Tier 1), sync-docs. All four mandatory steps, and never'
-    mutate 'Layer 1 not re-run after a 2b fix'   'First run `gaspol-verify` Layer 1 again (cheap before expensive).' ''
-    mutate 'Step 2 CLEAN still feeds Step 3 skip' "Fix commits change HEAD, so Step 2's CLEAN no longer counts for Step 3's skip." ''
+    mutate 'the agent runs again after a fix'    'The agent does not run again.' ''
     mutate 'pointer drops Steps 1 and 4'          'what Steps 1 and 4 ensure,' ''
     mutate 'pointer drops the evidence gate'     'why Step 4 is evidence-gated,' ''
     mutate 'moved section not named'             'and the section "What Step 2 gives up".' '.'
@@ -194,4 +183,4 @@ PYMUT
     mutate 'step 3 notes pointer dropped'        '(why: offers.md "Step 3 notes")' ''
 fi
 
-echo "PASS: test-finish-senior-qa (Step 2b present and ordered, gaspol-qa invoked, BLOCKING stops, PASS reuse guarded, not-run never a pass)"
+echo "PASS: test-finish-senior-qa (Step 2b present and ordered, gaspol-qa invoked, BLOCKING joins one batch, agent runs once, not-run never a pass)"

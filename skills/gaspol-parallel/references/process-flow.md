@@ -248,9 +248,8 @@ findings.
 
 ##### The Fix Loop
 
-**Canonical rule: [skills/_shared/fix-loop.md](../../_shared/fix-loop.md)** — five rounds maximum,
-rounds 1-3 resume the fixer that has the context, rounds 4-5 dispatch fresh one model tier up,
-the re-review is scoped to `FIX_BASE..HEAD`, and round 5 adjudicates rather than escalating.
+**Canonical rule: [skills/_shared/fix-loop.md](../../_shared/fix-loop.md)** — it holds
+the round cap, who closes each finding, and what may not restart the loop.
 `gaspol-finish` applies the same rule to its BLOCKING gates; the rule is stated once so the two
 cannot drift.
 
@@ -269,9 +268,8 @@ never `HEAD~1`, which silently drops all but the last commit of a multi-commit f
 ### Phase 3: Final Review + Integration
 
 **Mode `plan-phases`:** After ALL phases complete:
-1. Run `gaspol-review` on the full changeset
-2. Run `plan-verifier` agent (BLOCKING — step-level evidence-based)
-3. Present the finish offer per [_shared/finish-offer.md](../../_shared/finish-offer.md) — three
+1. Run no end-of-ticket gate here. `gaspol-finish` owns them and runs each once.
+2. Present the finish offer per [_shared/finish-offer.md](../../_shared/finish-offer.md) — three
    options, the user picks. Finishing is not the automatic next step, and deferring writes a
    ledger cursor rather than being forgotten. Do not restate the modal here.
 
