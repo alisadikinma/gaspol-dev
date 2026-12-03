@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- `gaspol-sync-docs` no longer grows CLAUDE.md one ticket at a time. Per-ticket detail (routes, modules, jobs,
+  rules) goes into its own file under the project's detail folder (default `docs/as-built/`), CLAUDE.md gets one
+  index row, and CLAUDE.md stays under 15 KB. One project's CLAUDE.md had reached 117 KB (~30k tokens per
+  session). Test: `tests/ticket-scripts/test-sync-docs-size-budget.sh`.
+
 ## [1.36.0] - 2026-12-01
 
 ### Fixed
