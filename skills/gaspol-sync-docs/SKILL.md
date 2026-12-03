@@ -42,9 +42,11 @@ NO COMPLETION WITHOUT CLAUDE.MD IN SYNC WITH ACTUAL CODE
 | New dependency | Relevant technology section |
 | Bug fix with learnings | "Debugging Checklist" |
 
-3. **Generate update diff:** Show exactly what lines in CLAUDE.md need to change
-4. **Apply updates:** After user approval, update CLAUDE.md
-5. **Verify:** Confirm CLAUDE.md sections are internally consistent
+3. **Pick the target file (Size Budget, below):** per-ticket detail goes to the project's detail folder, and
+   CLAUDE.md gets only an index row; only suite-wide facts go into CLAUDE.md itself
+4. **Generate update diff:** Show exactly what lines in CLAUDE.md (and the detail file) need to change
+5. **Apply updates:** After user approval, update CLAUDE.md and the detail file
+6. **Verify:** Confirm CLAUDE.md sections are internally consistent and CLAUDE.md is still within its budget
 
 ### Mode 2: Quality Audit (`/gaspol-sync-docs audit`)
 
@@ -117,6 +119,26 @@ Step 5: Apply approved additions
 - Remove stale references (deleted files, deprecated patterns)
 - Tables over prose (scannable, dense)
 - If a section exceeds 30 lines, consider splitting or condensing
+
+## Size Budget — detail goes to docs, CLAUDE.md gets an index row
+
+CLAUDE.md is loaded into EVERY session and every subagent, whether or not the session touches that module.
+Appending one "as built" section per ticket makes every later session pay for every earlier ticket: one
+project grew from 1 KB to 117 KB (~30k tokens) in two weeks this way.
+
+- **Budget: CLAUDE.md stays under 15 KB.** Check `wc -c CLAUDE.md` before and after the edit.
+- **Per-ticket detail never goes into CLAUDE.md.** Routes, modules, jobs, environment variables and the
+  "rules that are easy to break" of one ticket go into ONE new file in the project's detail folder, and
+  CLAUDE.md gets ONE index row pointing at it (ticket, what, file).
+- **Which folder:** the one CLAUDE.md names for it (for example `docs/as-built/`). None named: create
+  `docs/as-built/<TICKET>-<topic>.md` and add the index table plus one line saying new tickets add a file
+  and a row, never a section.
+- **What may stay in CLAUDE.md:** what holds for the whole project: what it is, where code lives, suite-wide
+  rules, commands, the ticket counter, the index. A later ticket that changes an older rule edits the older
+  detail file, not CLAUDE.md.
+- **Over budget already:** say so in the sync report with the byte count and offer the split (move each
+  per-ticket section unchanged into its own file, verify that no line was lost) as a separate step the user
+  approves. Never record Mode 1 as complete while silently growing a file that is over budget.
 
 ## Quality Checks Before Completing
 
