@@ -2,7 +2,15 @@
 
 ## [Unreleased]
 
+## [1.36.1] - 2026-12-13
+
 ### Fixed
+- The Stop hook asked a session for a ticket's ledger because of a commit another session made on a
+  shared checkout (a merge on the default branch). The stale-ledger check now counts only when HEAD was
+  committed within 15 minutes after one of this session's own git commit/merge calls. Test:
+  `tests/ticket-scripts/test-stop-done-gate.sh`.
+- `gaspol-debug` named one stack's layers and services as the layer map to isolate a bug in. It now gives a
+  generic map and points to the target project's CLAUDE.md for the real layers.
 - `gaspol-sync-docs` no longer grows CLAUDE.md one ticket at a time. Per-ticket detail (routes, modules, jobs,
   rules) goes into its own file under the project's detail folder (default `docs/as-built/`), CLAUDE.md gets one
   index row, and CLAUDE.md stays under 15 KB. One project's CLAUDE.md had reached 117 KB (~30k tokens per

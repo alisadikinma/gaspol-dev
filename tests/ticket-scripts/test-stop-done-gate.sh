@@ -25,6 +25,15 @@ gate() {  # $1=repo $2=transcript $3=session -> exit code
 }
 
 tx "$TMP/done.jsonl" "Phase B selesai, semua tes lulus."
+# Same claim, preceded by a git commit call of this session at time $2 ("" = no timestamp).
+tx_own() {  # $1=file $2=ISO timestamp or ""
+  python3 -c 'import json,sys; d={"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"git add -A && git commit -m feat"}}]}}
+if sys.argv[1]: d["timestamp"]=sys.argv[1]
+print(json.dumps(d))' "$2" > "$1"; cat "$TMP/done.jsonl" >> "$1"
+}
+tx_own "$TMP/done-own.jsonl" ""
+tx_own "$TMP/done-now.jsonl" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+tx_own "$TMP/done-old.jsonl" "2020-01-01T00:00:00Z"
 tx "$TMP/ask.jsonl" "Mau pakai opsi A atau B?"
 
 mk_repo "$TMP/a"; print y >> "$TMP/a/src/a.ts"
@@ -33,7 +42,13 @@ grep -q "belum di-commit" "$TMP/err" && pass "reason names the uncommitted files
 
 mk_repo "$TMP/b"; touch -t 202601010000 "$TMP/b/.gaspol/progress/PROGRESS-T-1.md"
 (cd "$TMP/b" && print z > src/b.ts && git add -A && git commit -qm feat)
-[ "$(gate "$TMP/b" "$TMP/done.jsonl")" = 2 ] && pass "done + stale ledger -> blocked" || fail "done + stale ledger not blocked"
+[ "$(gate "$TMP/b" "$TMP/done-own.jsonl")" = 2 ] && pass "done + stale ledger -> blocked" || fail "done + stale ledger not blocked"
+# Own session id: $RANDOM inside $(...) repeats in zsh, and repos b and f can share a HEAD sha,
+# so a shared id would spend f's loop-guard budget here.
+[ "$(gate "$TMP/b" "$TMP/done-now.jsonl" "b-now-$$")" = 2 ] && pass "own commit call just before HEAD -> blocked" || fail "own timestamped commit passed"
+# HEAD this session did not make (another session on a shared checkout) is not its ledger debt.
+[ "$(gate "$TMP/b" "$TMP/done.jsonl" "b-foreign-$$")" = 0 ] && pass "no commit call in this session -> passes" || fail "foreign commit demanded a ledger: $(cat "$TMP/err")"
+[ "$(gate "$TMP/b" "$TMP/done-old.jsonl" "b-old-$$")" = 0 ] && pass "own commit call long before HEAD -> passes" || fail "old own commit demanded a ledger: $(cat "$TMP/err")"
 
 mk_repo "$TMP/c"; (cd "$TMP/c" && print z > src/b.ts && git add -A && git commit -qm feat && print "| B | DONE |" >> .gaspol/progress/PROGRESS-T-1.md)
 [ "$(gate "$TMP/c" "$TMP/done.jsonl")" = 0 ] && pass "committed + ledger updated -> passes" || fail "correct work blocked"
@@ -53,7 +68,7 @@ mk_repo "$TMP/f"; touch -t 202601010000 "$TMP/f/.gaspol/progress/PROGRESS-T-1.md
 (cd "$TMP/f" && print z > src/b.ts && git add -A && git commit -qm feat \
   && print -r -- "- merged — NEXT: DONE" > .gaspol/progress/PROGRESS-T-2.md)
 touch -t 202601010000 "$TMP/f/.gaspol/progress/PROGRESS-T-1.md"
-[ "$(gate "$TMP/f" "$TMP/done.jsonl")" = 2 ] && grep -q "PROGRESS-T-1.md" "$TMP/err" \
+[ "$(gate "$TMP/f" "$TMP/done-own.jsonl")" = 2 ] && grep -q "PROGRESS-T-1.md" "$TMP/err" \
   && pass "stale open ledger blocks even behind a newer closed one" || fail "open ledger missed: $(cat "$TMP/err")"
 
 # Closed ledger only, uncommitted work: still blocked, and the reason does not
@@ -97,7 +112,7 @@ mk_repo "$TMP/h"; touch -t 202601010000 "$TMP/h/.gaspol/progress/PROGRESS-T-1.md
 # The branch's own ledger still counts, and UTF-8 is not a ticket.
 mk_repo "$TMP/i"; touch -t 202601010000 "$TMP/i/.gaspol/progress/PROGRESS-T-1.md"
 (cd "$TMP/i" && git checkout -qb t-1-work && print z > src/b.ts && git add -A && git commit -qm "feat: UTF-8 names")
-[ "$(gate "$TMP/i" "$TMP/done.jsonl")" = 2 ] && pass "branch t-1-work -> stale T-1 ledger still blocks" || fail "own ledger missed"
+[ "$(gate "$TMP/i" "$TMP/done-own.jsonl")" = 2 ] && pass "branch t-1-work -> stale T-1 ledger still blocks" || fail "own ledger missed"
 
 mkdir -p "$TMP/nogit"
 [ "$(gate "$TMP/nogit" "$TMP/done.jsonl")" = 0 ] && pass "cwd outside git -> passes" || fail "non-git cwd blocked"

@@ -90,7 +90,8 @@ Most debugging failures start here. Read the entire error message, not just the 
 4. **Isolate the component** -- which layer is the bug in?
 
 ```
-Frontend (React/TS) → Edge Function (Deno) → Database (Supabase) → External API (fal.ai, OpenRouter)
+Client (UI) → Server (API / function) → Datastore → External API
+(name the real layers from the target project's CLAUDE.md)
 ```
 
 5. **Trace the data flow** -- follow the data from source to symptom:
@@ -139,7 +140,7 @@ Before you try to fix broken code, find similar code that DOES work. This is the
    - Are there consumers of this output?
    - Is there a cache that needs invalidating?
 
-5. **Check the docs** -- for external APIs (fal.ai, OpenRouter, Supabase):
+5. **Check the docs** -- for every external API or managed service the path touches:
    - Read the API documentation for the specific endpoint
    - Check if the API changed (version, parameters, response format)
    - Check rate limits and quotas

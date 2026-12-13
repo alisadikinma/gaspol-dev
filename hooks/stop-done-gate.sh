@@ -12,7 +12,9 @@
 #      or a conditional one ("saat build selesai"), is a status report, not a claim (IDS-27)
 #   3. tracked or new files outside .gaspol/ and .claude/ are uncommitted,
 #      OR the newest OPEN ledger (last line not "NEXT: DONE") is older than HEAD's commit time.
-#      When the branch or the HEAD subject names a ticket, only that ticket's ledger counts
+#      When the branch or the HEAD subject names a ticket, only that ticket's ledger counts.
+#      The stale-ledger half only counts when HEAD is this session's own commit: one made
+#      by another session in a shared checkout is not this session's to record
 # Asking a question mid-work, or a repo without a gaspol ledger, is never blocked.
 # Never blocks twice in a row (stop_hook_active), and at most twice per session and HEAD,
 # so a commit Ali forbade cannot loop. Each block costs a whole extra turn.
@@ -106,7 +108,42 @@ DIRTY="$(git -C "$ROOT" status --porcelain --untracked-files=normal 2>/dev/null 
 HEAD_T="$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null)"
 LEDGER_T=""
 [ -n "$LEDGER" ] && LEDGER_T="$(stat -f %m "$LEDGER" 2>/dev/null || stat -c %Y "$LEDGER" 2>/dev/null)"
-if [ -n "$HEAD_T" ] && [ -n "$LEDGER_T" ] && [ "$HEAD_T" -gt $((LEDGER_T + 60)) ]; then
+# Is HEAD this session's commit? Without this, a merge another session made on a shared
+# checkout demanded its ticket's ledger from a session that had committed nothing there.
+# HEAD counts as own when its commit time falls within 15 minutes after one of this
+# session's git commit/merge calls; a call without a timestamp counts (older logs).
+OWN="$(python3 - "$H_TRANSCRIPT_PATH" "$HEAD_T" <<'PYEOF' 2>/dev/null
+import json, re, sys
+from datetime import datetime
+pat = re.compile(r"\bgit\b[^\n;|&]*?\s(commit|merge|cherry-pick|revert|am|rebase)\b")
+head_t = int(sys.argv[2] or 0)
+own = False
+try:
+    for line in open(sys.argv[1], errors="ignore"):
+        try:
+            d = json.loads(line)
+        except Exception:
+            continue
+        if d.get("type") != "assistant":
+            continue
+        c = (d.get("message") or {}).get("content")
+        for b in c if isinstance(c, list) else []:
+            if not (isinstance(b, dict) and b.get("type") == "tool_use"
+                    and pat.search(str((b.get("input") or {}).get("command", "")))):
+                continue
+            try:
+                t = datetime.fromisoformat(str(d["timestamp"]).replace("Z", "+00:00")).timestamp()
+            except (KeyError, ValueError):
+                own = True
+                continue
+            if t - 5 <= head_t <= t + 900:
+                own = True
+except OSError:
+    pass
+print("yes" if own else "no")
+PYEOF
+)"
+if [ "$OWN" = "yes" ] && [ -n "$HEAD_T" ] && [ -n "$LEDGER_T" ] && [ "$HEAD_T" -gt $((LEDGER_T + 60)) ]; then
   REASONS+=("Ledger ${LEDGER:t} belum diperbarui sejak commit terakhir ($(git -C "$ROOT" log -1 --format='%h %s' | cut -c1-60)).")
 fi
 [ ${#REASONS} -eq 0 ] && exit 0
