@@ -53,7 +53,8 @@ browser and can reach the network.
    diff touches. Rules the diff does not touch are not driven.
 2. **Derive cases.** For each touched rule derive: happy path, boundary values, forbidden role,
    skipped state, empty or malformed input.
-3. **Drive the app.** Playwright MCP for web, mobile-mcp for mobile, through the lane in
+3. **Drive the app.** Playwright MCP for web (or Claude in Chrome when the orchestrator passes
+   `browser: claude-in-chrome`), mobile-mcp for mobile, through the lane in
    [live-app-check.md](live-app-check.md). No device or app that cannot be started means `not run`,
    never a pass. The browser rules in section 8 apply.
 4. **UX pass.** On every screen the diff touches: axe-core (the method below), Nielsen's 10
@@ -71,7 +72,9 @@ browser and can reach the network.
 
 ### The axe-core method
 
-Run axe-core on each touched screen in the Playwright MCP tool `browser_run_code_unsafe`. This
+Run axe-core on each touched screen in the Playwright MCP tool `browser_run_code_unsafe`
+(Claude in Chrome: `javascript_tool`; if axe cannot load there, record `axe: not run — <reason>`,
+never a pass). This
 method works with and without a page CSP; it was proven on a page with `script-src 'self'` and
 reported `button-name` and `image-alt`:
 
@@ -177,7 +180,8 @@ reason, never a pass.
 ## 8. Browser rules
 
 The orchestrator opens ONE Chrome window before the agent starts. The agent reuses it through the
-Playwright MCP. These are the owner's rules, verbatim:
+Playwright MCP, or through the one Claude in Chrome tab the orchestrator names (never a new tab,
+never `tabs_close_mcp`). These are the owner's rules, verbatim:
 
 - **Headed, bukan headless.** Ali menonton. Headless ditolak, juga untuk debug/ulang uji.
 - **Satu jendela browser untuk seluruh sesi.** Dibuka SEKALI, kecil di pojok layar, dan TIDAK PERNAH ditutup lalu dibuka lagi — tidak per tes, tidak per spec, tidak saat tes gagal, tidak saat ulang uji.

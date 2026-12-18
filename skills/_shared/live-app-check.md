@@ -81,9 +81,12 @@ gaspol can satisfy this lane's precondition itself: it starts the app.
    is not readable — STOP and ask, never treat as clean).
 6. Tear the app back down.
 
-**If the MCP is not connected**, say so and record `live-app-check: web lane not run — Playwright
-MCP unavailable`. Do the closest honest thing (start the app, curl the route, report what came
-back) and label it as the lesser check it is.
+**If the MCP is not connected**, drive steps 3–5 through Claude in Chrome (`mcp__claude-in-chrome__*`:
+`navigate`, `find`/`read_page`, `computer` for clicks and screenshots, `read_console_messages`,
+`read_network_requests`) in one tab, and record `live-app-check: PASS — Claude in Chrome (Playwright
+MCP unavailable)`. Only when neither is available: record `live-app-check: web lane not run —
+no browser MCP`, do the closest honest thing (start the app, curl the route, report what came back)
+and label it as the lesser check it is.
 
 ---
 

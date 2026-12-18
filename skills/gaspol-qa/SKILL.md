@@ -96,7 +96,13 @@ Read the exit code from Step 1.
    confirm it: navigate the MCP to `about:blank#gaspol-qa-<TICKET>` and look for that URL in
    `curl -s http://127.0.0.1:9222/json/list`. Never navigate before the config check shows the MCP
    attached. This attach check has not been run against a live Playwright MCP; treat a failed check as not attached.
-4. Not attached, or `claude mcp get` fails: before any `browser_navigate`, ask ONE `AskUserQuestion`
+4. Not attached, or `claude mcp get` fails: fall back to Claude in Chrome when its tools
+   (`mcp__claude-in-chrome__*`, possibly deferred: load them with one ToolSearch) are available.
+   Open ONE tab with `tabs_context_mcp` (`createIfEmpty: true`); that tab is the shared window for
+   the whole run. Pass `browser: claude-in-chrome, tab <id>` to the agent with the other inputs and
+   record `browser: claude-in-chrome — Playwright MCP not attached`. The domain pre-run and the
+   test writer still use `PW_CDP_ENDPOINT`; Claude in Chrome replaces only the MCP.
+   Neither is available: before any `browser_navigate`, ask ONE `AskUserQuestion`
    with these options, and act on the answer. Never open a second window silently.
    - `[Show the setup command and stop]`: print the MCP setup with `--cdp-endpoint http://127.0.0.1:9222`,
      record `senior-qa: not run — Playwright MCP not attached to the shared browser` and stop.
