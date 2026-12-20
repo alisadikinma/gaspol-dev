@@ -26,7 +26,6 @@ Enforced by `skills/gaspol-verify/scripts/model-gate`, invoked from `gaspol-veri
 | Brainstorming (`gaspol-brainstorm`) | `opus` | design choices, and the questions worth asking |
 | Implementation planning (`gaspol-plan`) | `opus` | decides coverage; what the plan omits, nothing downstream recovers |
 | Verification (`gaspol-verify`) | `opus` | reads evidence and rules on whether it proves the claim |
-| Spec review (`spec-reviewer`) | `opus` | architectural judgement |
 | Plan fidelity audit (`plan-verifier`) | `opus` | evidence-based, step-level, and BLOCKING |
 | Code review (`code-reviewer`) | `opus` | **changed in IDS-20.** Was `sonnet`, justified as "pattern matching / style check". A review that judges wrongly produces a wrong fix, which costs more than the model does |
 | Refutation pass (`gaspol-review`) | `opus` | argues against a finding — judgement by another name |

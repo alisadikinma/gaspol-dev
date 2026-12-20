@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.37.3] - 2026-12-20
+
+### Removed
+- `agents/spec-reviewer.md`. Since IDS-28 (v1.37.0) `gaspol-parallel` runs one task review with
+  `code-reviewer` and `task-reviewer-prompt.md`, and no skill dispatched `spec-reviewer` any more.
+  Every installed agent loads into every session, so an unused one is a standing cost.
+  `tests/ticket-scripts/test-spec-reviewer-removed.sh` guards that nothing live lists or dispatches it.
+
 ## [1.37.2] - 2026-12-20
 
 ### Changed

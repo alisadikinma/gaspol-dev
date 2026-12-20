@@ -14,7 +14,7 @@ JANGAN hardcode project-specific values. Pakai `{{placeholder}}` syntax di SKILL
 
 ## Plugin Overview
 
-Claude Code plugin providing **17 development skills + 5 agents** for execution fidelity, anti-placeholder enforcement, per-phase checkpoints, plan verification, cross-project knowledge base, and compounding self-maintenance. Born from building real AI-powered SaaS platforms and evolved through v1.2 (model rubric switching, step-level closure gates, industry research grounding, KB lifecycle) and v1.3 (git-worktree isolation, the `using-gaspol` auto-trigger bootstrap, continuous parallel execution, and a `tests/` skill-triggering + pressure harness — superpowers-parity hardening), and v1.20 (the always-on **Completeness Ladder** — a COVERAGE governor that pairs with the fidelity Iron Laws so code is both real and whole; it replaced the v1.9 Laziness Ladder, which had made scope-cutting the default stance).
+Claude Code plugin providing **17 development skills + 4 agents** for execution fidelity, anti-placeholder enforcement, per-phase checkpoints, plan verification, cross-project knowledge base, and compounding self-maintenance. Born from building real AI-powered SaaS platforms and evolved through v1.2 (model rubric switching, step-level closure gates, industry research grounding, KB lifecycle) and v1.3 (git-worktree isolation, the `using-gaspol` auto-trigger bootstrap, continuous parallel execution, and a `tests/` skill-triggering + pressure harness — superpowers-parity hardening), and v1.20 (the always-on **Completeness Ladder** — a COVERAGE governor that pairs with the fidelity Iron Laws so code is both real and whole; it replaced the v1.9 Laziness Ladder, which had made scope-cutting the default stance).
 
 ## Architecture
 
@@ -111,7 +111,6 @@ Claude Code plugin providing **17 development skills + 5 agents** for execution 
 | `agents/code-reviewer.md` | Code review between commits (model: sonnet) |
 | `agents/code-simplifier.md` | Simplify and refine code for clarity (model: sonnet) |
 | `agents/plan-verifier.md` | Step-level evidence-based plan audit (model: opus, BLOCKING) |
-| `agents/spec-reviewer.md` | Verify implementation matches specification (model: opus) |
 | `agents/senior-qa.md` | **NEW (v1.35)** — Senior QA agent (model: opus, effort: high, `model-tier: judge`): reads the protocol first, judges business flow and UI/UX of the running app, returns findings in the output contract; never writes test files (the domain test writer does) |
 
 ## Interactive Confirmation Rule (MANDATORY)
@@ -1077,7 +1076,8 @@ unknown invites a case-by-case exemption, which is how a deleted tier returns on
 
 Applied via:
 - Agent frontmatter `model:` field — **all four agents are `opus`** since IDS-20, because all four
-  judge: `code-reviewer`, `code-simplifier`, `plan-verifier`, `spec-reviewer`
+  judge: `code-reviewer`, `code-simplifier`, `plan-verifier`, `senior-qa` (`spec-reviewer` was
+  deleted in v1.37.3: nothing dispatched it after IDS-28)
 - Agent tool dispatch with a `model` param per call
 - A file the gate cannot classify by name declares its own tier with a `model-tier:` line;
   `gaspol-research` carries one
@@ -1945,5 +1945,5 @@ Last ticket: IDS-28
 
 ---
 
-**Version:** 1.37.2
+**Version:** 1.37.3
 **Last Updated:** December 2026

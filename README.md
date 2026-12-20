@@ -22,7 +22,7 @@ You plan a feature carefully. Claude executes it. And then you find:
 - A backend change with nothing to review until the diff lands — too late to say "that's the wrong flow"
 - Green tests, and an app that does not start
 
-**gaspol-dev fixes this.** 17 skills + 5 agents that enforce process discipline, catch placeholders,
+**gaspol-dev fixes this.** 17 skills + 4 agents that enforce process discipline, catch placeholders,
 **run** the checks instead of reading the code, demand a reviewable design before any code, and gate
 completion with evidence — a screenshot and an exit code, never an adjective.
 
@@ -292,7 +292,6 @@ than a pass/fail verdict.
 - **code-reviewer** (Sonnet) — Quality review between commits
 - **code-simplifier** (Sonnet) — Refine for clarity without behaviour change
 - **plan-verifier** (Opus) — **Step-level evidence-based** audit, BLOCKING verdict
-- **spec-reviewer** (Opus) — Verify implementation matches spec exactly
 - **senior-qa** (Opus) — Business-flow and UX review of the running app against DOMAIN.md; dispatched by `gaspol-qa`
 
 ---
