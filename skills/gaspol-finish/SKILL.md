@@ -293,6 +293,7 @@ while the repo claims it shipped.
 ### Option 2: Push and Create PR
 
 Push the branch to remote and create a pull request.
+The PR body carries a ## Deferred section; see references/offers.md.
 
 
 ### Option 3: Keep As-Is

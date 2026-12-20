@@ -33,9 +33,21 @@ Push the branch to remote and create a pull request.
 # Push branch to remote
 git push -u origin feature/my-feature
 
-# Create PR (using gh CLI)
-gh pr create --title "feat: description" --body "## Summary\n..."
+# Create PR (using gh CLI); title follows the repo's own commit style
+gh pr create --title "<description in the repo's own commit style>" --body-file <file>
 ```
+
+The body file:
+
+```markdown
+## Summary
+<what changed and why>
+
+## Deferred
+<copied from the ledger's `## Utang terbuka` and every `Task <N>: minor (deferred):` line>
+```
+
+The PR body ends with a `## Deferred` section copied from the ledger's `## Utang terbuka` and every `Task <N>: minor (deferred):` line. Nothing deferred: write `None.` under the heading, so a reader knows it was checked. Git history alone cannot recover these.
 
 **Use when:** Team review needed, CI/CD pipeline should run, documentation trail desired.
 
