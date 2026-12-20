@@ -79,8 +79,9 @@ Claude Code plugin providing **17 development skills + 5 agents** for execution 
 | `skills/gaspol-execute/checkpoint-template.md` | Per-phase checkpoint with Auto-Review section |
 | `skills/gaspol-execute/implementer-prompt.md` | Subagent dispatch template with model rubric |
 | `skills/gaspol-parallel/SKILL.md` | Multi-agent parallel with mode field (plan-phases / independent-domains) + Phase 0 worktree isolation + continuous execution + per-task **Validation Ladder** (v1.8, static→unit→build→integration→edge, fail-fast `DONE` gate). **UPDATED (v1.32)** — body 17,967 bytes (was 30,057), detail in `references/` (`modes.md`, `process-flow.md`, `task-tracking.md`, `execution-handoff.md`) |
-| `skills/gaspol-parallel/spec-reviewer-prompt.md` | Spec compliance reviewer template |
-| `skills/gaspol-parallel/code-quality-reviewer-prompt.md` | Code quality reviewer template |
+| `skills/gaspol-parallel/task-reviewer-prompt.md` | **NEW (v1.37, IDS-28)** — the one per-task reviewer: spec compliance first (reads the code, placeholder data is Critical), then code quality, one Critical/Important/Minor list. Replaces `spec-reviewer-prompt.md` and `code-quality-reviewer-prompt.md`; the whole branch still gets its review in `gaspol-finish` |
+| `skills/gaspol-finish/references/worktree-cleanup.md` | **NEW (v1.37, IDS-28)** — the worktree-removal checks moved out of `gaspol-finish/SKILL.md` (which was over its 18,000-byte budget), plus a fourth check: `git status --porcelain --ignored` on `.gaspol/brainstorm` and `.gaspol/tasks`, because gitignored session files are invisible to the plain check. Any check fails → ask; no answer → the worktree stays |
+| `tests/ticket-scripts/test-ids28-*.sh` | **NEW (v1.37, IDS-28)** — one per adopted superpowers v7.1.0 item: `branch-guard`, `worktree`, `finish-cleanup`, `pr-body`, `review-package`, `one-reviewer`, plus `release` |
 | `skills/gaspol-worktree/SKILL.md` | **NEW (v1.3)** — Isolated git worktree (native-tool-first, Step 0 detection, gitignore safety, clean baseline) |
 | `skills/gaspol-tdd/SKILL.md` | RED-GREEN-REFACTOR cycle enforcement |
 | `skills/gaspol-tdd/testing-anti-patterns.md` | Testing anti-pattern reference |
@@ -1945,5 +1946,5 @@ Last ticket: IDS-28
 
 ---
 
-**Version:** 1.36.0
+**Version:** 1.37.0
 **Last Updated:** December 2026

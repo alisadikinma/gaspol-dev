@@ -2,6 +2,47 @@
 
 ## [Unreleased]
 
+## [1.37.0] - 2026-12-20
+
+### Added — selective adoption from obra/superpowers v7.1.0 (MIT), IDS-28
+- **Branch guard** (`gaspol-execute` Step 0b in `references/pre-execution.md`, `gaspol-auto`
+  pre-flight 2b): never commit a plan's work to `main`/`master` unless the user said so; the
+  permission goes in the ledger. Detached HEAD or an existing branch name → stop and ask.
+  Superpowers measured agents committing to main in 21 of 21 runs without it.
+- **`gaspol-worktree`**: records `SRC_HEAD` and checks the new worktree contains it
+  (`merge-base --is-ancestor`), so a worktree started from the remote default branch does not
+  silently lack the plan just committed. The shell variable is `wt_path`, not `path` (zsh ties
+  `path` to `PATH`). The ignore check names only the chosen directory. Multi-repo plans: one
+  worktree per repo, same branch name.
+- **`gaspol-finish` worktree cleanup** moved to `references/worktree-cleanup.md` with a fourth
+  check for gitignored session files (`.gaspol/brainstorm`, `.gaspol/tasks`). Any failed check →
+  ask; no answer → the worktree stays. `SKILL.md` drops from 18,715 to under 18,000 bytes.
+- **Deferred findings in the PR body**: a `## Deferred` section copied from the ledger's
+  `## Utang terbuka` and every `Task <N>: minor (deferred):` line, `None.` when empty.
+- **`task-brief`** carries the plan's `## Goal` into every brief, and the last phase's brief no
+  longer swallows `## Execution Waves` and other plan-level sections.
+- **`review-package`** gives reviewers full commit messages, not subject lines.
+
+### Changed
+- **`gaspol-parallel`: one reviewer per task.** `task-reviewer-prompt.md` merges the spec and
+  code-quality prompts (spec first, every check of both kept). The whole branch is still
+  reviewed once in `gaspol-finish`. Steps renumbered (Mark Complete is Step 6).
+- Commit examples no longer force a `feat:` prefix; they follow the repo's own style.
+- `plugin.json` (root) was still at 1.36.0; both manifests now say 1.37.0.
+
+### Not adopted
+- `receiving-code-review`: gaspol deleted the same skill (`gaspol-receive-review`) on 2026-11-29
+  after zero invocations; owner confirmed not to re-add it.
+- "Closing checks before final review": `plan-verifier` in `gaspol-finish` Step 2 already reads
+  every actionable bullet of the plan.
+- Removing heredocs from the hooks (risk only, never observed here); brainstorm question
+  reduction (rejected in 1.33); Windows, Pi, OpenCode and Cursor fixes; `diagnosing-superpowers`.
+
+### Open
+- `agents/spec-reviewer.md` has no dispatcher in `skills/` since the one-reviewer change.
+- Still red, pre-existing: `test-release-1-36-0` (pins the old release), `test-gaspol-qa`,
+  `test-senior-qa` (QA prose). The `gaspol-one` marketplace entry is bumped at publish time.
+
 ## [1.36.1] - 2026-12-13
 
 ### Fixed
