@@ -1698,7 +1698,7 @@ ordered fail-fast ladder, stopping at the first failure: **L1 Static** (tsc + li
 → **L3 Build** → **L4 Integration** → **L5 Edge** (non-happy paths actually run). Cheap checks
 gate expensive ones; fail at level N → fix → restart from N; an N/A level is skipped *explicitly*
 (silent skip = placeholder-grade lie). This is per-task self-verification depth — it does NOT
-replace the independent spec + quality reviews (different subagent, different guarantee).
+replace the independent task review (different subagent, different guarantee).
 
 **Context handoff (v1.16) — the dispatch is a path, not a paste.** Run
 `scripts/task-brief <PLAN_FILE> <N>`; the dispatch carries five things (one line of project
@@ -1728,13 +1728,12 @@ execution begins. Also enforced in `gaspol-execute` (Pre-Execution Step 6).
 
 **Continuous execution (v1.3):** once the task list is confirmed and the workspace is isolated, execute all tasks without pausing to check in between them. The only always-pause conditions: the fix loop trips its breaker and adjudication still leaves every path a guess, genuine ambiguity, Iron Law violation / destructive op, or all tasks complete. Update the visual task tracker instead of narrating each task.
 
-Fresh subagent per task + two-stage review:
+Fresh subagent per task + one task review (v1.37, IDS-28 — was two-stage until then):
 
 **Mode `plan-phases`:** execute independent phases from plan
 1. Implementer dispatched with the task-scoped brief path (never the plan), anti-placeholder rules, self-review
-2. Spec Review — reads ACTUAL CODE, compares to requirements line by line
-3. Code Quality Review — uses code-reviewer template, reviews commits between base SHA and HEAD
-4. If spec keeps failing, run the two-round fix loop; at its breaker adjudicate the open findings, and escalate only if every path forward is a guess
+2. Task Review — one `gaspol-dev:code-reviewer` (opus) with `task-reviewer-prompt.md`: spec compliance first (reads ACTUAL CODE, line by line), then code quality, over `review-package <BASE> HEAD`. The second per-task pass was dropped: it found nothing the first did not, and the whole branch is still reviewed once in `gaspol-finish`
+3. If the review keeps failing, run the two-round fix loop; at its breaker adjudicate the open findings, and escalate only if every path forward is a guess
 
 **Mode `independent-domains`:** solve 2+ unrelated problems concurrently
 - **DAG lane scheduling (v1.8) BLOCKING** — declare each task's `deps` + `files` (DB table = synthetic `db:<name>` token), run `scripts/dag-lanes` → dependency **waves** + file-isolated **lanes**. Replaces the old all-or-nothing conflict check: one dependency no longer serializes the whole batch; independent tasks still parallelize, dependents wait for their wave. Matrix is the proof no two concurrent tasks touch the same file.
