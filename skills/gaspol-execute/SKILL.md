@@ -34,17 +34,17 @@ Every decision during execution must pass through these three laws. If a decisio
 
 Read `references/pre-execution.md` when running Steps 0-5: it holds their full text, the conflict-matrix table, and the CLAUDE.md-First Rule.
 
-- **Step 0:** run `skills/gaspol-execute/scripts/scan-active-ledgers .gaspol/progress`. Filenames printed that do NOT belong to the plan you're about to execute → STOP and ask with **AskUserQuestion** (4 options, in the reference). Do not proceed into Step 1 until the user has chosen.
-- **Step 1:** read the plan in `docs/plans/` completely. Gaps, contradictions, or unclear instructions get raised NOW, before any code.
+- **Step 0:** run `skills/gaspol-execute/scripts/scan-active-ledgers .gaspol/progress`. Filenames not belonging to the plan you're about to execute → STOP and ask with **AskUserQuestion** (4 options, in the reference). Do not proceed into Step 1 until the user has chosen.
+- **Step 0b:** branch guard — never on main/master; see references/pre-execution.md.
+- **Step 1:** read the plan in `docs/plans/` completely. Raise gaps, contradictions, or unclear instructions NOW, before any code.
 - **Step 2:** read the target project's `CLAUDE.md` in full.
-- **Step 3:** older ledgers (`.gaspol/progress/<slug>.md`, or the shared `.gaspol/progress.md` when the plan names none) are still read when the plan's header names them; only NEW ledgers use `PROGRESS-<TICKET>.md`. Resume from the durable ledger's last-line `NEXT:` cursor, then create TodoWrite. TodoWrite maps **1:1** with the plan's phases — six phases, six items. Do not combine phases, do not invent phases the plan does not have. **Older flat** ledgers (one line per
+- **Step 3:** older ledgers (`.gaspol/progress/<slug>.md`, or the shared `.gaspol/progress.md` when the plan names none) are still read when the plan's header names them; only NEW ledgers use `PROGRESS-<TICKET>.md`. Resume from the ledger's last-line `NEXT:` cursor, then create TodoWrite. TodoWrite maps **1:1** with the plan's phases — six phases, six items. Do not combine phases, do not invent phases the plan does not have. **Older flat** ledgers (one line per
   phase) are read as-is and never reshaped.
-- **Steps 4-5:** list ALL files that will be created or modified across ALL phases, and what already exists and will be reused rather than rebuilt.
+- **Steps 4-5:** list ALL files to be created or modified across ALL phases, and what already exists and will be reused, not rebuilt.
 
 ### Step 6: Pre-Flight Conflict Matrix (BLOCKING — before Phase A runs)
 
-Scan the plan once for conflicts **before Phase A runs**, writing down what you
-checked as you check it.
+Scan the plan once for conflicts **before Phase A runs**, writing down what you checked.
 
 The scan's output is a **table, not a verdict**. Two kinds of row, both required: cross-task, one row for every pair of tasks that **share a file** or an interface; and self-consistency, one row per task — whether its own text **agrees with itself**.
 
@@ -52,8 +52,7 @@ The scan's output is a **table, not a verdict**. Two kinds of row, both required
 ledger — **above `## Log`**, never below it, because `scan-active-ledgers` reads the file's
 last non-empty line and anything under `## Log` breaks active-vs-done detection.
 
-Rule on every finding before execution begins: weigh it against the plan text with the spec
-as the binding authority, and record the **ruling** beside its row.
+Rule on every finding before execution begins: weigh it against the plan text, the spec as authority, and record the **ruling** beside its row.
 
 ### Step 7: Verification Baseline (BLOCKING — before Phase A runs)
 
@@ -63,7 +62,7 @@ Derive the commands, then run them **once, before any phase**:
 skills/gaspol-execute/scripts/detect-stack <project-root>
 ```
 
-Three states, never blurred: `<level>: <command>` → run it; `<level>: UNKNOWN` (marker present,
+Three states: `<level>: <command>` → run it; `<level>: UNKNOWN` (marker present,
 tool missing) → **STOP and ask**; **no stack markers / zero lines** → fall back to the
 plan-declared commands, recorded as `detect-stack: no stack markers, using plan-declared commands`.
 

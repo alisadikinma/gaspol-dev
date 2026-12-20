@@ -64,6 +64,8 @@ Before ANY phase executes:
    # If output non-empty, warn user, offer stash or abort
    ```
 
+2b. **Branch guard (BLOCKING):** run `git branch --show-current`. Output `main` or `master` → create and switch to a ticket branch (`git switch -c <ticket-lowercase>-<kebab-topic>`) or a worktree via `gaspol-worktree` before Phase A. Never commit a plan's work to main or master unless the user said so when handing over the plan; that permission is written in the ledger under `## Keputusan saat jalan`. Empty output (detached HEAD) → STOP and ask with AskUserQuestion. The branch name already exists → STOP and ask: switch to it or pick a new name.
+
 3. **Test baseline** — Run existing test suite. Must pass.
    ```bash
    <project test command from CLAUDE.md>
