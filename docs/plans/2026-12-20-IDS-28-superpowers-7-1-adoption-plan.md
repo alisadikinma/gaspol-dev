@@ -55,7 +55,20 @@ hook-heredoc rewrite (risk only, never observed on Ali's machine) and superpower
   Phase G must keep it green.
 - Scripts are POSIX/BSD-safe bash + awk (macOS). No GNU-only flags (`sed -i` without suffix,
   `grep -P`, awk `match()` arrays).
-- Repo root `CLAUDE.md` holds a file table per script/test; new tests get a row (Phase I).
+- Repo root `CLAUDE.md` holds a file table per script/test; new tests get a row (Phase H).
+- **Size budget (pre-existing, measured 2026-12-20):** `tests/ticket-scripts/test-skill-trim-<skill>.sh`
+  holds each trimmed SKILL.md under 18,000 bytes; `test-skill-size.sh` holds every SKILL.md under
+  20,000. `gaspol-execute/SKILL.md` is 17,991 bytes (9 left); `gaspol-finish/SKILL.md` is 18,715
+  (already over); `gaspol-parallel/SKILL.md` 17,906. New detail therefore goes into that skill's
+  `references/` file; the body keeps one pointer line and the gate's condition and consequence, and
+  is trimmed so it ends under 18,000. `test-skill-references.sh` requires every new reference file
+  to be pointed at from its SKILL.md.
+- **Baseline (2026-12-20):** 70 of 80 `tests/ticket-scripts` pass. The 10 red ones are pre-existing
+  on `main`: CLAUDE.md footer says 1.36.0 while plugin.json says 1.36.3 (`test-ids8-docs`,
+  `test-naming-convention`, `test-plan-verifier-spec`, `test-prior-art-gate`, `test-skill-delegation`),
+  `test-release-1-36-0` (pins 1.36.0), finish over budget (`test-finish-senior-qa`,
+  `test-skill-trim-finish`), and QA prose (`test-gaspol-qa`, `test-senior-qa`). A phase is green when it
+  turns no passing test red.
 
 ## Tech Stack
 
@@ -94,20 +107,22 @@ Markdown skills, bash, POSIX awk, git. No package manager, no build.
 **Estimated time:** 10 minutes
 
 **Files:**
-- Modify: `skills/gaspol-execute/SKILL.md` (section `## Pre-Execution Protocol`, add a bullet after **Step 0**)
+- Modify: `skills/gaspol-execute/references/pre-execution.md` (full guard text, as Step 0b)
+- Modify: `skills/gaspol-execute/SKILL.md` (section `## Pre-Execution Protocol`: one `**Step 0b:**` bullet pointing at the reference; trim the same number of bytes elsewhere in the body so it stays under 18,000)
 - Modify: `skills/gaspol-auto/SKILL.md` (section `### Pre-Flight Gate (MANDATORY)`, add item after **2. Clean git state**)
 - Test: `tests/ticket-scripts/test-ids28-branch-guard.sh`
 
 **Steps:**
 1. Write failing test for the branch guard text in both skills. Expected error: `FAIL: skills/gaspol-execute/SKILL.md lacks: Never commit a plan's work to main or master`
 2. Run `bash tests/ticket-scripts/test-ids28-branch-guard.sh`, confirm it fails for that reason
-3. Add to both skills, wording identical: **"Branch guard (BLOCKING):** run `git branch --show-current`. Output `main` or `master` → create and switch to a ticket branch (`git switch -c <ticket-lowercase>-<kebab-topic>`) or a worktree via `gaspol-worktree` before Phase A. Never commit a plan's work to main or master unless the user said so when handing over the plan; that permission is written in the ledger under `## Keputusan saat jalan`. Empty output (detached HEAD) → STOP and ask with AskUserQuestion. The branch name already exists → STOP and ask: switch to it or pick a new name."
-4. Test asserts in BOTH files: `Never commit a plan's work to main or master`, `detached HEAD`, `## Keputusan saat jalan`, `already exists`
-5. Run the test, confirm ALL PASS
+3. Add to `pre-execution.md` (as Step 0b) and to `gaspol-auto/SKILL.md`, wording identical: **"Branch guard (BLOCKING):** run `git branch --show-current`. Output `main` or `master` → create and switch to a ticket branch (`git switch -c <ticket-lowercase>-<kebab-topic>`) or a worktree via `gaspol-worktree` before Phase A. Never commit a plan's work to main or master unless the user said so when handing over the plan; that permission is written in the ledger under `## Keputusan saat jalan`. Empty output (detached HEAD) → STOP and ask with AskUserQuestion. The branch name already exists → STOP and ask: switch to it or pick a new name."
+4. In `gaspol-execute/SKILL.md` add `- **Step 0b:** branch guard — never on main/master; see references/pre-execution.md.` and cut equal bytes from wordy body prose without removing any gate. Test asserts in `pre-execution.md` AND `gaspol-auto/SKILL.md`: `Never commit a plan's work to main or master`, `detached HEAD`, `## Keputusan saat jalan`, `already exists`; asserts `Step 0b` in execute SKILL.md; asserts `wc -c < skills/gaspol-execute/SKILL.md` is under 18000
+5. Run the test, `test-skill-trim-execute.sh`, `test-execute-trim.sh`, `test-skill-size.sh`, `test-skill-references.sh`; confirm all pass
 6. Commit: "gaspol-execute, gaspol-auto: branch guard before Phase A (IDS-28)"
 
 **Verification:**
-- [ ] Both skills carry the same guard sentence, including the detached-HEAD and existing-branch stops
+- [ ] `pre-execution.md` and `gaspol-auto` carry the same guard sentence, including the detached-HEAD and existing-branch stops
+- [ ] `gaspol-execute/SKILL.md` stays under 18,000 bytes and its trim tests pass
 - [ ] The exception (user said "commit to main") is recorded in the ledger, not just in chat
 - [ ] Error paths: detached HEAD and existing branch name each have an explicit STOP
 - [ ] Edge cases: `master` named alongside `main`; observability: the ledger line records who allowed main
@@ -146,24 +161,26 @@ Markdown skills, bash, POSIX awk, git. No package manager, no build.
 ### Phase C: gaspol-finish — gitignored session files block worktree removal
 
 **Deps:** none
-**Complexity:** light — one section of one skill file, no design decision.
+**Complexity:** medium — moves one section into a new reference and edits the moved checks; pattern already in the repo (references/).
 **Estimated time:** 10 minutes
 
 **Files:**
-- Modify: `skills/gaspol-finish/SKILL.md` (section `## Remove the Worktree once its work has landed`, the bash block and the "All three clean" line)
+- Create: `skills/gaspol-finish/references/worktree-cleanup.md` (the moved section, plus the fourth check)
+- Modify: `skills/gaspol-finish/SKILL.md` (section `## Remove the Worktree once its work has landed`: keep the gate's condition and consequence in two or three sentences, move the bash block and detail to the reference, add the pointer line)
 - Test: `tests/ticket-scripts/test-ids28-finish-cleanup.sh`
 
 **Steps:**
-1. Write failing test for the ignored-file check. Expected error: `FAIL: skills/gaspol-finish/SKILL.md lacks: status --porcelain --ignored`
+1. Write failing test for the ignored-file check. Expected error: `FAIL: skills/gaspol-finish/references/worktree-cleanup.md lacks: status --porcelain --ignored`
 2. Run the test, confirm it fails for that reason
-3. Add a fourth check to the bash block: `git -C <wt> status --porcelain --ignored -- .gaspol/brainstorm .gaspol/tasks | grep '^!!'   # empty = no unsaved session files`. Add one sentence: `git status --porcelain` does not show gitignored files, so a brainstorm session or task briefs would be erased silently. (The ledger is already copied out per `gaspol-worktree` "Copy the ledger out BEFORE `git worktree remove`".)
+3. Move the section's bash block and detail into `references/worktree-cleanup.md`; in SKILL.md keep: every check clean → remove; any check fails → keep the worktree and ask; plus `Read references/worktree-cleanup.md before removing a worktree.` Then add a fourth check to the moved bash block: `git -C <wt> status --porcelain --ignored -- .gaspol/brainstorm .gaspol/tasks | grep '^!!'   # empty = no unsaved session files`. Add one sentence: `git status --porcelain` does not show gitignored files, so a brainstorm session or task briefs would be erased silently. (The ledger is already copied out per `gaspol-worktree` "Copy the ledger out BEFORE `git worktree remove`".)
 4. Change "All three clean" to "All four clean". Add: any check fails → list the files at risk and ask with AskUserQuestion (`[Salin ke main tree lalu hapus worktree]` / `[Biarkan worktree]`). No answer → the worktree stays.
-5. Test asserts: `status --porcelain --ignored`, `.gaspol/brainstorm`, `All four clean`, `No answer`; `no` for `All three clean`
-6. Run the test, confirm ALL PASS
+5. Test asserts in the reference: `status --porcelain --ignored`, `.gaspol/brainstorm`, `All four clean`, `No answer`; `no` for `All three clean`; asserts SKILL.md names `references/worktree-cleanup.md` and is under 18000 bytes
+6. Run the test, `test-skill-trim-finish.sh`, `test-finish-senior-qa.sh`, `test-skill-references.sh`, `test-finish-gates.sh`; confirm the first passes, the two size-red baseline tests now pass, and nothing that passed turned red
 7. Commit: "gaspol-finish: keep worktrees holding gitignored session files (IDS-28)"
 
 **Verification:**
 - [ ] The cleanup block has four checks and the gate sentence says four
+- [ ] `gaspol-finish/SKILL.md` is under 18,000 bytes; `test-skill-trim-finish.sh` and `test-finish-senior-qa.sh` turn green
 - [ ] A worktree holding `.gaspol/brainstorm/` files is never removed without an explicit answer
 - [ ] Edge case: no `.gaspol/` dir at all → grep prints nothing → counts as clean (sentence says so)
 - [ ] Observability: the files at risk are listed by path in the question
@@ -177,18 +194,18 @@ Markdown skills, bash, POSIX awk, git. No package manager, no build.
 **Estimated time:** 10 minutes
 
 **Files:**
-- Modify: `skills/gaspol-finish/SKILL.md` (section `### Option 2: Push and Create PR`)
+- Modify: `skills/gaspol-finish/SKILL.md` (section `### Option 2: Push and Create PR`: one pointer sentence only; the body must stay under 18,000 bytes)
 - Modify: `skills/gaspol-finish/references/offers.md` (section `## Option 2: Push and Create PR (detail)`)
 - Modify: `skills/gaspol-plan/references/phase-template.md` (step 5 of the example)
 - Test: `tests/ticket-scripts/test-ids28-pr-body.sh`
 
 **Steps:**
-1. Write failing test for the deferred-findings PR section. Expected error: `FAIL: skills/gaspol-finish/SKILL.md lacks: ## Deferred`
+1. Write failing test for the deferred-findings PR section. Expected error: `FAIL: skills/gaspol-finish/references/offers.md lacks: ## Deferred`
 2. Run the test, confirm it fails for that reason
-3. In `### Option 2`, add: the PR body ends with a `## Deferred` section copied from the ledger's `## Utang terbuka` and every `Task <N>: minor (deferred):` line. Nothing deferred → write `None.` under the heading, so a reader knows it was checked. Git history alone cannot recover these.
+3. In `offers.md` `## Option 2: Push and Create PR (detail)`, add: the PR body ends with a `## Deferred` section copied from the ledger's `## Utang terbuka` and every `Task <N>: minor (deferred):` line. Nothing deferred → write `None.` under the heading, so a reader knows it was checked. Git history alone cannot recover these.
 4. In `offers.md`, change `gh pr create --title "feat: description" --body "## Summary\n..."` to `gh pr create --title "<description in the repo's own commit style>" --body-file <file>` and show the body file with `## Summary` and `## Deferred`.
 5. In `phase-template.md`, change `5. Commit: "feat: add SegmentCard with workspace integration"` to `5. Commit: "Add SegmentCard with workspace integration" (follow the repo's own commit style)`.
-6. Test asserts: `## Deferred` and `Utang terbuka` in SKILL.md; `--body-file` in offers.md; `no` for `"feat: ` in offers.md and phase-template.md
+6. In SKILL.md `### Option 2`, add one sentence: `The PR body carries a ## Deferred section; see references/offers.md.` Test asserts: `## Deferred`, `Utang terbuka` and `--body-file` in offers.md; `## Deferred` in SKILL.md; SKILL.md under 18000 bytes; `no` for `"feat: ` in offers.md and phase-template.md
 7. Run the test, confirm ALL PASS; also run `bash tests/ticket-scripts/test-finish-offer.sh` and confirm it still passes
 8. Commit: "gaspol-finish: deferred findings in the PR body; no forced feat: prefix (IDS-28)"
 
@@ -302,8 +319,8 @@ Markdown skills, bash, POSIX awk, git. No package manager, no build.
 2. Run the test, confirm it fails for that reason
 3. Add `## [1.37.0] - <date>` to CHANGELOG.md: one bullet per adopted item (A–G), a `### Not adopted` list copied from this plan's Out of scope, and the source `obra/superpowers v7.1.0 (MIT)`
 4. Bump version to 1.37.0 in every manifest; run `tests/ticket-scripts/marketplace-manifest` and confirm it passes
-5. Add CLAUDE.md rows for each new test file and for `task-reviewer-prompt.md`; remove rows for the two deleted prompts if present
-6. Run every `tests/ticket-scripts/test-ids28-*.sh` and `bash tests/description-audit.sh` once, in sequence
+5. Add CLAUDE.md rows for each new test file, `task-reviewer-prompt.md` and `references/worktree-cleanup.md`; remove rows for the two deleted prompts. Set CLAUDE.md's footer version to 1.37.0 so it matches plugin.json (the baseline's five version-mismatch failures)
+6. Run the full `tests/ticket-scripts` suite once, each file with its shebang interpreter, in sequence. Expected: only `test-release-1-36-0` (pins the old release) and the two QA-prose tests stay red; record them in the ledger's `## Utang terbuka`
 7. Commit: "release 1.37.0: superpowers v7.1.0 adoption (IDS-28)"
 
 **Verification:**
@@ -311,6 +328,7 @@ Markdown skills, bash, POSIX awk, git. No package manager, no build.
 - [ ] All manifests agree on 1.37.0
 - [ ] CLAUDE.md names no deleted file
 - [ ] All IDS-28 tests pass in one sequential run
+- [ ] The five version-mismatch baseline failures are green; the remaining red tests are listed in `## Utang terbuka`
 
 ---
 
@@ -327,7 +345,7 @@ wave 2 lane 2: G
 wave 3 lane 1: H
 phase A complexity=light model=sonnet effort=low review=none
 phase B complexity=medium model=sonnet effort=medium review=none
-phase C complexity=light model=sonnet effort=low review=none
+phase C complexity=medium model=sonnet effort=medium review=none
 phase D complexity=light model=sonnet effort=low review=none
 phase E complexity=medium model=sonnet effort=medium review=none
 phase F complexity=light model=sonnet effort=low review=none
