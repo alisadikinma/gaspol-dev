@@ -7,7 +7,7 @@ description: "Use when executing implementation plans with independent phases (m
 
 ## Overview
 
-Fresh subagent per task + two-stage review = high quality, fast iteration.
+Fresh subagent per task + one task review = high quality, fast iteration.
 
 ## Mode Field (NEW)
 
@@ -19,7 +19,7 @@ Execute an implementation plan with multiple phases that are mostly independent.
 
 Read `references/modes.md` when choosing between modes, or when you need the Overview rationale or the Integration list of related skills.
 
-**Process:** Phase Intake → per-phase (Implementer → Spec Review → Quality Review) → Final integration
+**Process:** Phase Intake → per-phase (Implementer → Task Review) → Final integration
 
 ### Mode 2: `independent-domains`
 
@@ -156,22 +156,12 @@ Route on the reported status — do NOT treat every return as "done":
   plan fix, or escalate to the user). **Never** ignore the escalation or blind-retry the same
   model with no change.
 
-Before either review, run `skills/gaspol-parallel/scripts/review-package <BASE> HEAD` and hand the path it prints to the
-reviewer subagents. **BASE is the Step-2 SHA, never `HEAD~1`**.
+Before the review, run `skills/gaspol-parallel/scripts/review-package <BASE> HEAD` and hand the path it prints to the
+reviewer subagent. **BASE is the Step-2 SHA, never `HEAD~1`**.
 
-#### Step 5: Spec Review
+#### Step 5: Task Review
 
-Dispatch with `subagent_type: "gaspol-dev:spec-reviewer"`, `model: "opus"`, using `spec-reviewer-prompt.md` (pass the review-package path):
-- Reviewer reads ACTUAL CODE (not the implementer's report)
-- Checks for placeholder data (CRITICAL)
-
-**Fix → re-review loop:** if issues are found, run **The Fix Loop** below — do not accept
-"I fixed it" without a clean re-review. Do NOT proceed to quality review until spec passes.
-
-#### Step 6: Code Quality Review
-
-Dispatch with `subagent_type: "gaspol-dev:code-reviewer"`, `model: "opus"`, using `code-quality-reviewer-prompt.md` (pass the same
-review-package path).
+Dispatch ONE reviewer with `subagent_type: "gaspol-dev:code-reviewer"`, `model: "opus"`, using `task-reviewer-prompt.md` (pass the review-package path). It checks spec compliance first (reads ACTUAL CODE, not the implementer's report; placeholder data is CRITICAL), then code quality, and returns one verdict list (Critical / Important / Minor). The whole branch still gets its final review in `gaspol-finish`; a second per-task pass found nothing the first did not and cost tokens.
 
 **Adversarial refutation (gaspol-review Step 2.5):** before acting on any Critical/Important
 finding, dispatch one refuter subagent per finding (default REFUTED) to kill false positives.
@@ -195,7 +185,7 @@ the report file beside the brief, and the scoped diff is built with
 [re-review-prompt.md](re-review-prompt.md). `FIX_BASE` is the head the previous review saw —
 never `HEAD~1`, which silently drops all but the last commit of a multi-commit fix.
 
-#### Step 7: Mark Complete
+#### Step 6: Mark Complete
 
 - Record the task as done
 - Note any issues deferred to later tasks
@@ -236,8 +226,7 @@ For every component/function the implementer creates:
 | Red Flag | Why It's Dangerous |
 |----------|-------------------|
 | Starting on main/master without user consent | Pollutes the main branch with incomplete work |
-| Skipping spec review | "It looks done" is not the same as "it meets requirements" |
-| Skipping quality review | Spec-compliant code can still be poorly written |
+| Skipping task review (or its spec pass) | "It looks done" is not the same as "it meets requirements" |
 | Proceeding with unfixed Critical/Important issues | Technical debt compounds; fix now or pay 10x later |
 | Dispatching parallel implementation subagents WITHOUT worktree isolation | Race conditions, merge conflicts, context drift — invoke gaspol-worktree (Phase 0) first |
 | Pausing to ask "should I continue?" between tasks | Breaks continuous execution — only stop on the bounded always-pause conditions |
@@ -246,7 +235,6 @@ For every component/function the implementer creates:
 | Ignoring subagent questions | Forces subagent to guess, leading to wrong implementations |
 | Accepting "close enough" on spec compliance | Small spec gaps become large bugs in production |
 | Accepting placeholder data as spec-compliant | Users see fake data; real integrations never get built |
-| Starting quality review before spec passes | Quality-reviewing code that doesn't meet spec is wasted effort |
 | Batching multiple tasks into one subagent | Accumulated state causes drift; fresh subagent per task |
 | Not recording base SHA before each task | Cannot isolate task changes for review |
 
@@ -268,18 +256,16 @@ must leave a truthful state, not a stale one: (a) tick the task's `## Checklist`
 - Provide additional context or clarify requirements
 - If task is genuinely blocked by missing infrastructure, skip and note for user
 
-### Spec Review Keeps Failing
+### Task Review Keeps Failing
 - Run The Fix Loop: resume the implementer first, then bring fresh eyes one model
   tier up. Do not blind-retry the same model with nothing changed.
 - If the breaker trips, something may be wrong with the spec rather than the
   implementation. Adjudicate each open finding and record the ruling.
 - Escalate to the user only when adjudication leaves every path forward a guess. Present:
   what was attempted across the rounds, what keeps failing, proposed resolution.
-
-### Quality Review Finds Architectural Issues
-- If the architecture was specified in the plan, this is a spec issue (go back to spec)
-- If the architecture was left to implementer discretion, fix per reviewer guidance
-- If reviewer and implementer disagree, you (the orchestrator) decide based on project conventions
+- Architectural finding: if the plan specified the architecture, it is a spec issue (go back to
+  spec); if it was left to the implementer, fix per reviewer guidance; if reviewer and implementer
+  disagree, you (the orchestrator) decide based on project conventions.
 
 ### Tests Fail
 - Implementer must fix before reporting completion

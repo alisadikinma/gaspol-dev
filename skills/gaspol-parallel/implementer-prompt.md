@@ -47,7 +47,7 @@ review seat per task.
 
 ## Anti-Placeholder Rules
 
-These rules are NON-NEGOTIABLE. Violating them will cause the spec review to fail.
+These rules are NON-NEGOTIABLE. Violating them will cause the task review to fail.
 
 ### Definition
 A **placeholder** is any hardcoded data in your code that the task specification requires to come from a real source (API call, React hook, context provider, database query, component props, or function parameters).

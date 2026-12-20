@@ -12,7 +12,7 @@ Review early, review often. Catching issues in review is 10x cheaper than catchi
 ## When to Use
 
 ### Required
-- After each task in `gaspol-parallel` (quality review stage)
+- After each task in `gaspol-parallel` (the one task review, Step 5)
 - After implementing a major feature (multi-file changes)
 - Before merging any branch to main
 - Before deploying edge functions or migrations
@@ -226,11 +226,10 @@ Reviewers — human or AI — can be wrong. If you disagree:
 | Using a low score to drop an UNVERIFIABLE Critical finding | Fail-open on a real risk — the verdict outranks the score |
 | Running builds or typechecks as part of review | CI already does it; those findings are score-0 by the false-positive catalogue |
 | Only reviewing your own code (no subagent) | Blind spots; confirmation bias |
-| Reviewing before spec review passes | Wasted effort reviewing code that doesn't meet requirements |
 
 ## Integration
 
-- **gaspol-parallel**: Uses this skill for the quality review stage (after spec review)
+- **gaspol-parallel**: Uses this skill's reviewer for the one task review (Step 5), which checks the spec first
 - **gaspol-finish**: Final review before marking work as complete
 
 ## Quick Reference

@@ -54,16 +54,14 @@ Track progress visually for the user:
 Task 1/5: Build ChatSidebar component
   [x] Implementer dispatched
   [x] Implementation complete
-  [x] Spec review: PASS
-  [x] Quality review: PASS (1 minor noted)
+  [x] Task review: PASS (1 minor noted)
   Status: COMPLETE
 
 Task 2/5: Add session persistence hook
   [x] Implementer dispatched
   [x] Implementation complete
-  [x] Spec review: FAIL (2 issues)
+  [x] Task review: FAIL (2 issues)
   [ ] Fix issues
-  [ ] Re-run spec review
-  [ ] Quality review
-  Status: IN PROGRESS — fixing spec issues
+  [ ] Re-review
+  Status: IN PROGRESS — fixing review issues
 ```

@@ -79,8 +79,9 @@ Claude Code plugin providing **17 development skills + 5 agents** for execution 
 | `skills/gaspol-execute/checkpoint-template.md` | Per-phase checkpoint with Auto-Review section |
 | `skills/gaspol-execute/implementer-prompt.md` | Subagent dispatch template with model rubric |
 | `skills/gaspol-parallel/SKILL.md` | Multi-agent parallel with mode field (plan-phases / independent-domains) + Phase 0 worktree isolation + continuous execution + per-task **Validation Ladder** (v1.8, static→unit→build→integration→edge, fail-fast `DONE` gate). **UPDATED (v1.32)** — body 17,967 bytes (was 30,057), detail in `references/` (`modes.md`, `process-flow.md`, `task-tracking.md`, `execution-handoff.md`) |
-| `skills/gaspol-parallel/spec-reviewer-prompt.md` | Spec compliance reviewer template |
-| `skills/gaspol-parallel/code-quality-reviewer-prompt.md` | Code quality reviewer template |
+| `skills/gaspol-parallel/task-reviewer-prompt.md` | **NEW (v1.37, IDS-28)** — the one per-task reviewer: spec compliance first (reads the code, placeholder data is Critical), then code quality, one Critical/Important/Minor list. Replaces `spec-reviewer-prompt.md` and `code-quality-reviewer-prompt.md`; the whole branch still gets its review in `gaspol-finish` |
+| `skills/gaspol-finish/references/worktree-cleanup.md` | **NEW (v1.37, IDS-28)** — the worktree-removal checks moved out of `gaspol-finish/SKILL.md` (which was over its 18,000-byte budget), plus a fourth check: `git status --porcelain --ignored` on `.gaspol/brainstorm` and `.gaspol/tasks`, because gitignored session files are invisible to the plain check. Any check fails → ask; no answer → the worktree stays |
+| `tests/ticket-scripts/test-ids28-*.sh` | **NEW (v1.37, IDS-28)** — one per adopted superpowers v7.1.0 item: `branch-guard`, `worktree`, `finish-cleanup`, `pr-body`, `review-package`, `one-reviewer`, plus `release` |
 | `skills/gaspol-worktree/SKILL.md` | **NEW (v1.3)** — Isolated git worktree (native-tool-first, Step 0 detection, gitignore safety, clean baseline) |
 | `skills/gaspol-tdd/SKILL.md` | RED-GREEN-REFACTOR cycle enforcement |
 | `skills/gaspol-tdd/testing-anti-patterns.md` | Testing anti-pattern reference |
@@ -1697,7 +1698,7 @@ ordered fail-fast ladder, stopping at the first failure: **L1 Static** (tsc + li
 → **L3 Build** → **L4 Integration** → **L5 Edge** (non-happy paths actually run). Cheap checks
 gate expensive ones; fail at level N → fix → restart from N; an N/A level is skipped *explicitly*
 (silent skip = placeholder-grade lie). This is per-task self-verification depth — it does NOT
-replace the independent spec + quality reviews (different subagent, different guarantee).
+replace the independent task review (different subagent, different guarantee).
 
 **Context handoff (v1.16) — the dispatch is a path, not a paste.** Run
 `scripts/task-brief <PLAN_FILE> <N>`; the dispatch carries five things (one line of project
@@ -1727,13 +1728,12 @@ execution begins. Also enforced in `gaspol-execute` (Pre-Execution Step 6).
 
 **Continuous execution (v1.3):** once the task list is confirmed and the workspace is isolated, execute all tasks without pausing to check in between them. The only always-pause conditions: the fix loop trips its breaker and adjudication still leaves every path a guess, genuine ambiguity, Iron Law violation / destructive op, or all tasks complete. Update the visual task tracker instead of narrating each task.
 
-Fresh subagent per task + two-stage review:
+Fresh subagent per task + one task review (v1.37, IDS-28 — was two-stage until then):
 
 **Mode `plan-phases`:** execute independent phases from plan
 1. Implementer dispatched with the task-scoped brief path (never the plan), anti-placeholder rules, self-review
-2. Spec Review — reads ACTUAL CODE, compares to requirements line by line
-3. Code Quality Review — uses code-reviewer template, reviews commits between base SHA and HEAD
-4. If spec keeps failing, run the two-round fix loop; at its breaker adjudicate the open findings, and escalate only if every path forward is a guess
+2. Task Review — one `gaspol-dev:code-reviewer` (opus) with `task-reviewer-prompt.md`: spec compliance first (reads ACTUAL CODE, line by line), then code quality, over `review-package <BASE> HEAD`. The second per-task pass was dropped: it found nothing the first did not, and the whole branch is still reviewed once in `gaspol-finish`
+3. If the review keeps failing, run the two-round fix loop; at its breaker adjudicate the open findings, and escalate only if every path forward is a guess
 
 **Mode `independent-domains`:** solve 2+ unrelated problems concurrently
 - **DAG lane scheduling (v1.8) BLOCKING** — declare each task's `deps` + `files` (DB table = synthetic `db:<name>` token), run `scripts/dag-lanes` → dependency **waves** + file-isolated **lanes**. Replaces the old all-or-nothing conflict check: one dependency no longer serializes the whole batch; independent tasks still parallelize, dependents wait for their wave. Matrix is the proof no two concurrent tasks touch the same file.
@@ -1941,9 +1941,9 @@ Post-run: consolidated report, then the finish offer. The verify chain and plan-
 ## gaspol Ticket Counter
 
 Prefix: IDS
-Last ticket: IDS-27
+Last ticket: IDS-28
 
 ---
 
-**Version:** 1.36.0
+**Version:** 1.37.0
 **Last Updated:** December 2026

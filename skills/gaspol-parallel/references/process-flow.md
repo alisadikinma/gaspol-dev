@@ -204,36 +204,26 @@ Route on the reported status — do NOT treat every return as "done":
 
 ##### Generate the review package
 
-Before either review, produce a stable diff artifact:
+Before the review, produce a stable diff artifact:
 
 ```bash
 skills/gaspol-parallel/scripts/review-package <BASE> HEAD   # BASE = SHA recorded in Step 2
 ```
 
 It prints the package path (`.gaspol/review/<base>-<head>.diff`). Hand that path to the
-reviewer subagents so they audit one stable artifact. **BASE is the Step-2 SHA, never `HEAD~1`**
+reviewer subagent so it audits one stable artifact. **BASE is the Step-2 SHA, never `HEAD~1`**
 (the script rejects `HEAD~1` for this reason).
 
-#### Step 5: Spec Review
+#### Step 5: Task Review
 
-Dispatch with `subagent_type: "gaspol-dev:spec-reviewer"`, `model: "opus"` (see the template's own
-Model Selection section), using `spec-reviewer-prompt.md` (pass the review-package path):
-- Reviewer reads ACTUAL CODE (not the implementer's report)
-- Compares implementation to requirements line by line
+Dispatch ONE reviewer with `subagent_type: "gaspol-dev:code-reviewer"`, `model: "opus"` (see the
+template's own Model Selection section), using `task-reviewer-prompt.md` (pass the review-package path):
+- Reviewer reads ACTUAL CODE (not the implementer's report) and compares implementation to requirements line by line
 - Checks for placeholder data (CRITICAL)
-- Returns: spec-compliant OR list of issues
+- Then reviews the diff in the review package (base SHA → HEAD) for code quality, architecture, testing, production readiness, using the `gaspol-review` skill's code-reviewer template
+- Returns one verdict list: Critical / Important / Minor
 
-**Fix → re-review loop:** if issues are found, run **The Fix Loop** below — do not accept
-"I fixed it" without a clean re-review. Do NOT proceed to quality review until spec passes.
-
-#### Step 6: Code Quality Review
-
-Dispatch with `subagent_type: "gaspol-dev:code-reviewer"`, `model: "opus"` (see the template's
-own Model Selection section), using `code-quality-reviewer-prompt.md` (pass the same
-review-package path):
-- Uses the `gaspol-review` skill's code-reviewer template
-- Reviews the diff in the review package (base SHA → HEAD)
-- Focuses on code quality, architecture, testing, production readiness
+The whole branch still gets its final review in `gaspol-finish`; a second per-task pass found nothing the first did not and cost tokens.
 
 **Adversarial refutation (gaspol-review Step 2.5):** before acting on any Critical/Important
 finding, dispatch one refuter subagent per finding (default REFUTED) to kill false positives —
@@ -259,7 +249,7 @@ the report file beside the brief, and the scoped diff is built with
 [re-review-prompt.md](../re-review-prompt.md). `FIX_BASE` is the head the previous review saw —
 never `HEAD~1`, which silently drops all but the last commit of a multi-commit fix.
 
-#### Step 7: Mark Complete
+#### Step 6: Mark Complete
 
 - Record the task as done
 - Note any issues deferred to later tasks

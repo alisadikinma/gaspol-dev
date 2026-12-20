@@ -5,7 +5,7 @@
 # The rubric at docs/rubric-model-switching.md has been advice nobody enforced.
 # It drifted from what the owner wants in TEN places, six of which the first
 # survey missed: four reviewer prompt files under gaspol-review,
-# code-quality-reviewer-prompt.md, and a sentence in implementer-prompt.md
+# task-reviewer-prompt.md, and a sentence in implementer-prompt.md
 # instructing a `haiku` override for a tier the rule deletes.
 #
 # The rule is two tiers: Opus judges, Sonnet works.

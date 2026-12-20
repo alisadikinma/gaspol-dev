@@ -141,7 +141,7 @@ for pair in \
   'references/offers.md|**Where Step 0 went (IDS-17).**' \
   'references/offers.md|**Why it is an offer.** Not every ticket changes anything security-related' \
   'references/offers.md|**Not affected by this change:** `gaspol-execute` Step 3.6 still runs `/security-review`' \
-  'references/offers.md|gh pr create --title "feat: description"' \
+  'references/offers.md|gh pr create --title "<description in the repo' \
   'references/offers.md|**Use when:** Team review needed, CI/CD pipeline should run' \
   'references/offers.md|git branch -D feature/my-feature' \
   'references/offers.md|## Finish Summary'; do

@@ -42,7 +42,7 @@
 # WHY TIER COMES FROM THE FILE PATH, falling back to the same line. The first
 # design keyed off a `subagent_type` on an adjacent line; the survey killed it.
 # Six of the ten violations sit in frontmatter or in a prompt template where no
-# `subagent_type` appears at all. A file named code-quality-reviewer-prompt.md
+# `subagent_type` appears at all. A file named task-reviewer-prompt.md
 # is a reviewer's prompt no matter how it is dispatched.
 #
 # WHY AN UNRECOGNISED VALUE IS REPORTED, NEVER BLOCKED. `model: selectedModel`
@@ -213,7 +213,7 @@ self_test() {
     rc_st=0
 
     for p_st in "agents/code-reviewer.md" "agents/plan-verifier.md" \
-                "agents/code-simplifier.md" "skills/x/code-quality-reviewer-prompt.md"; do
+                "agents/code-simplifier.md" "skills/x/task-reviewer-prompt.md"; do
         [ "$(tier_of "$p_st" "")" = "judge" ] \
             || { echo "self-test: '$p_st' should be a judging surface" >&2; rc_st=1; }
     done

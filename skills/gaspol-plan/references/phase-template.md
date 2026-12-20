@@ -19,7 +19,7 @@ The structure every phase follows, copied verbatim. `SKILL.md` states the rules 
 2. Run test, confirm it fails for the expected reason
 3. Implement SegmentCard with real data from useWorkspace()
 4. Run tests, confirm all pass
-5. Commit: "feat: add SegmentCard with workspace integration"
+5. Commit: "Add SegmentCard with workspace integration" (follow the repo's own commit style)
 
 **Verification:**
 - [ ] SegmentCard renders with real data from WorkspaceContext

@@ -233,7 +233,7 @@ for variant in "trailing-space| |" "trailing-tabs|$(printf '\t\t')|" "crlf||$CR"
     echo "  ok — $vname"
 done
 
-# Legacy plan: nothing appended, the file is exactly the pre-IDS-23 shape.
+# Legacy plan (no verification header): the file is the pre-IDS-23 shape plus the IDS-28 goal.
 LOUT="$("$TASK_BRIEF" "$PLAN" 2)"
 {
     echo "# Task brief — XYZ-9, phase 2"
@@ -253,6 +253,10 @@ LOUT="$("$TASK_BRIEF" "$PLAN" 2)"
     echo
     echo "**Verification:**"
     echo "- [ ] second thing verified"
+    echo
+    echo "## Plan goal (from the plan)"
+    echo
+    echo "Demo plan used as a test fixture."
 } > "$TMP_DIR/legacy-expected.md"
 cmp -s "$LOUT" "$TMP_DIR/legacy-expected.md" \
     || fail "legacy brief changed: $(diff "$TMP_DIR/legacy-expected.md" "$LOUT" | head -5)"
@@ -573,5 +577,79 @@ run_tb "$APLAN" 2
 grep -q "the second phase does its own check" "$TB_OUT" || fail "agreement fixture phase 2 resolved to the wrong block"
 run_tb "$APLAN" 3
 [ "$TB_RC" = "2" ] || fail "the lint saw 2 phases but task-brief resolved a third: expected exit 2, got $TB_RC"
+
+# --- IDS-28: the brief carries the plan goal; the last phase stops at a plan-level heading ---
+GPLAN="$REPO/docs/plans/2026-12-20-XYZ-30-goal-plan.md"
+cat >"$GPLAN" <<'EOF'
+**Ticket:** XYZ-30
+
+## Goal
+
+Ship the widget so the goal-marker-7781 holds.
+
+### Phase G1: one
+
+**Steps:**
+1. do one
+
+---
+
+### Phase G2: two
+
+**Steps:**
+1. do two
+
+## Execution Waves
+
+wave-marker-9913
+EOF
+run_tb "$GPLAN" 1
+[ "$TB_RC" = "0" ] || fail "goal fixture phase 1: expected exit 0, got $TB_RC ($TB_ERR)"
+grep -q "^## Plan goal (from the plan)" "$TB_OUT" || fail "brief lacks plan goal"
+grep -q "goal-marker-7781" "$TB_OUT" || fail "brief lacks plan goal text"
+grep -q "Execution Waves" "$TB_OUT" && fail "brief carries the Execution Waves section"
+run_tb "$GPLAN" 2
+[ "$TB_RC" = "0" ] || fail "goal fixture phase 2: expected exit 0, got $TB_RC ($TB_ERR)"
+grep -q "do two" "$TB_OUT" || fail "last phase lost its steps"
+grep -q "goal-marker-7781" "$TB_OUT" || fail "last phase brief lacks plan goal text"
+grep -q "Execution Waves" "$TB_OUT" && fail "last phase swallowed ## Execution Waves"
+grep -q "wave-marker-9913" "$TB_OUT" && fail "last phase swallowed text after ## Execution Waves"
+
+# no ## Goal at all: nothing emitted
+NPLAN="$REPO/docs/plans/2026-12-20-XYZ-31-nogoal-plan.md"
+printf '**Ticket:** XYZ-31\n\n### Phase N1: one\n\n**Steps:**\n1. do one\n' >"$NPLAN"
+run_tb "$NPLAN" 1
+[ "$TB_RC" = "0" ] || fail "no-goal fixture: expected exit 0, got $TB_RC ($TB_ERR)"
+grep -q "Plan goal" "$TB_OUT" && fail "a plan without ## Goal still got a goal section"
+EXP_NG="# Task brief — XYZ-31, phase 1
+
+Source plan: 2026-12-20-XYZ-31-nogoal-plan.md
+
+These are your requirements. Use every value in them verbatim — the
+numbers, strings, signatures, and test cases here are exact, not
+illustrative. Do not go looking for the plan file this came from.
+
+---
+
+### Phase N1: one
+
+**Steps:**
+1. do one"
+[ "$(cat "$TB_OUT")" = "$EXP_NG" ] || fail "brief for a plan without ## Goal changed"
+
+# a ## Goal that only appears inside a code fence is not the plan's Goal
+FPLAN="$REPO/docs/plans/2026-12-20-XYZ-33-fencegoal-plan.md"
+printf '**Ticket:** XYZ-33\n\n```\n## Goal\n\nfenced-goal-text-5521\n```\n\n### Phase F1: one\n\n1. do one\n' >"$FPLAN"
+run_tb "$FPLAN" 1
+[ "$TB_RC" = "0" ] || fail "fenced goal fixture: expected exit 0, got $TB_RC ($TB_ERR)"
+grep -q "Plan goal" "$TB_OUT" && fail "a ## Goal inside a code fence was picked up"
+
+# CRLF plan file: the goal is still found
+CPLAN="$REPO/docs/plans/2026-12-20-XYZ-32-crlf-plan.md"
+printf '**Ticket:** XYZ-32\r\n\r\n## Goal\r\n\r\ncrlf-goal-3340\r\n\r\n### Phase C1: one\r\n\r\n1. do one\r\n' >"$CPLAN"
+run_tb "$CPLAN" 1
+[ "$TB_RC" = "0" ] || fail "crlf goal fixture: expected exit 0, got $TB_RC ($TB_ERR)"
+grep -q "crlf-goal-3340" "$TB_OUT" || fail "brief lacks plan goal (CRLF plan)"
+
 
 echo "PASS: test-task-brief"
