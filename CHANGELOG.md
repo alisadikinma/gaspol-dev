@@ -36,7 +36,9 @@
 - "Closing checks before final review": `plan-verifier` in `gaspol-finish` Step 2 already reads
   every actionable bullet of the plan.
 - Removing heredocs from the hooks (risk only, never observed here); brainstorm question
-  reduction (rejected in 1.33); Windows, Pi, OpenCode and Cursor fixes; `diagnosing-superpowers`.
+  reduction (rejected in 1.33); Windows, Pi, OpenCode and Cursor fixes; `diagnosing-superpowers`;
+  visual-companion keyboard fixes.
+- Plan template "paths, not line numbers": `phase-template.md` already names files by path only.
 
 ### Open
 - `agents/spec-reviewer.md` has no dispatcher in `skills/` since the one-reviewer change.

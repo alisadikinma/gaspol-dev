@@ -12,4 +12,9 @@ has "$S" 'git check-ignore -q "$LOCATION"'
 has "$S" 'One worktree per repo'
 no "$S" 'path="$LOCATION'
 no "$S" '|| git check-ignore -q worktrees'
+# finish review: the missing-commit listing must run in the new worktree, and 1a must set wt_path
+has skills/gaspol-worktree/SKILL.md 'git -C "$wt_path" log --oneline HEAD..'
+has skills/gaspol-worktree/SKILL.md 'set `wt_path` to its directory'
+no  skills/gaspol-worktree/SKILL.md "(from the source checkout)"
+no  skills/gaspol-parallel/SKILL.md "two-stage review"
 [ "$F" -eq 0 ] && echo "ALL PASS" || { echo "$F FAIL"; exit 1; }

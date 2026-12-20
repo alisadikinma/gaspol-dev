@@ -70,14 +70,14 @@ Before creating anything, record the source HEAD:
 SRC_HEAD=$(git rev-parse HEAD)
 ```
 
-After creating the worktree (1a or 1b), verify it contains that commit:
+After creating the worktree (1a or 1b), set `wt_path` to its directory (1a: the path the native tool reports, or `git rev-parse --show-toplevel` inside it), then verify it contains that commit:
 
 ```bash
 git -C "$wt_path" merge-base --is-ancestor "$SRC_HEAD" HEAD
 ```
 
 - Exit 0 → continue.
-- Exit 1 → the new worktree started from another base (often the remote default branch) and lacks local commits such as the plan just committed. STOP, show `git log --oneline HEAD..$SRC_HEAD` (from the source checkout), and ask with AskUserQuestion: `[Rebase worktree ke HEAD lokal]` / `[Pakai base worktree apa adanya]`.
+- Exit 1 → the new worktree started from another base (often the remote default branch) and lacks local commits such as the plan just committed. STOP, show the missing commits with `git -C "$wt_path" log --oneline HEAD.."$SRC_HEAD"`, and ask with AskUserQuestion: `[Rebase worktree ke HEAD lokal]` / `[Pakai base worktree apa adanya]`.
 - Any other exit → STOP and report it. Never treat it as a pass.
 
 Try these two mechanisms **in order**.

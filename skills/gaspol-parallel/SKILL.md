@@ -7,7 +7,7 @@ description: "Use when executing implementation plans with independent phases (m
 
 ## Overview
 
-Fresh subagent per task + two-stage review = high quality, fast iteration.
+Fresh subagent per task + one task review = high quality, fast iteration.
 
 ## Mode Field (NEW)
 
