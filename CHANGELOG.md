@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed (IDS-29, tests and README only)
+- `test-release-1-36-0.sh` → `test-release-1-36-0.sh`: reads the version from
+  `.claude-plugin/plugin.json` instead of pinning 1.36.0, and skips `[Unreleased]` when it reads the
+  newest CHANGELOG entry. Pinned, it stayed red through six hotfix releases while the README badge,
+  release row, agent badge and the gaspol-one table drifted at 1.36.1 / 5 agents; all four are now
+  1.37.3 / 4 agents.
+- `test-gaspol-qa.sh`, `test-senior-qa.sh`: pins follow the v1.36.2 Claude in Chrome fallback; the
+  ask-once-before-`browser_navigate` rule is still pinned, now under "Neither is available".
+
 ## [1.37.3] - 2026-12-20
 
 ### Removed

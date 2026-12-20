@@ -102,7 +102,9 @@ has '6. **Propose rules.**'
 has '7. **Oracles.**'
 has '8. **Return verified cases.**'
 has 'happy path, boundary values, forbidden role, skipped state, empty or malformed input'
-has 'Playwright MCP for web, mobile-mcp for mobile'
+# v1.36.2: Claude in Chrome when the orchestrator names it (IDS-29)
+has 'Playwright MCP for web (or Claude in Chrome when the orchestrator passes `browser: claude-in-chrome`), mobile-mcp for mobile'
+has 'if axe cannot load there, record `axe: not run — <reason>`'
 has 'No device or app that cannot be started means `not run`, never a pass.'
 has "Nielsen's 10 heuristics"
 has 'the UX standards in `DOMAIN.md`'

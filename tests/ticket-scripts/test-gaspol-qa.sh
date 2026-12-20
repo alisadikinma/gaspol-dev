@@ -134,7 +134,10 @@ has 'The Maestro command runs only when `.maestro/domain/` holds at least one `*
 has 'Check the MCP config first, without navigating: run `claude mcp get playwright`'
 has 'Never navigate before the config check shows the MCP attached.'
 has 'This attach check has not been run against a live Playwright MCP; treat a failed check as not attached.'
-has 'Not attached, or `claude mcp get` fails: before any `browser_navigate`, ask ONE `AskUserQuestion`'
+# v1.36.2: Claude in Chrome is the fallback shared window; the ask-once rule moved to "Neither is available" (IDS-29)
+has 'Not attached, or `claude mcp get` fails: fall back to Claude in Chrome when its tools'
+has 'record `browser: claude-in-chrome — Playwright MCP not attached`'
+has 'Neither is available: before any `browser_navigate`, ask ONE `AskUserQuestion`'
 has 'print the MCP setup with `--cdp-endpoint http://127.0.0.1:9222`, record `senior-qa: not run — Playwright MCP not attached to the shared browser` and stop.'
 has 'run no pre-run and no writer, and do not dispatch the agent on the web lane; record `senior-qa: not run — no shared browser`.'
 has 'neither the macOS path, `google-chrome` nor `chromium` exists: record `senior-qa: not run — no Chrome found` and stop.'

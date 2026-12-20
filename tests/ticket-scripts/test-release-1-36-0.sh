@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Release metadata for v1.36.0 (the chain that ends: gate-budget, fix-loop, stop-done-gate; IDS-27) agrees everywhere a reader looks, and CLAUDE.md registers every new file and states what
+# Release metadata agrees everywhere a reader looks, for WHATEVER version .claude-plugin/plugin.json
+# says (IDS-29). It used to pin one number and be replaced each release; hotfix releases skipped the
+# replacement, so it stayed red from 1.36.1 to 1.37.3 while the README drifted unnoticed.
+# History (was test-release-1-36-0.sh): release metadata for v1.36.0 (the chain that ends: gate-budget, fix-loop, stop-done-gate; IDS-27) agrees everywhere a reader looks, and CLAUDE.md registers every new file and states what
 # the release does NOT close. Supersedes test-release-1-35-0.sh (a version pin is replaced, not stacked).
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -7,8 +10,9 @@ cd "$REPO_ROOT" || exit 1
 FAILED=0
 fail() { echo "FAIL: $1"; FAILED=$((FAILED + 1)); }
 pass() { echo "PASS: $1"; }
-V="1.36.0"
 ver_of() { sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -1; }
+V="$(ver_of .claude-plugin/plugin.json)"
+[ -n "$V" ] || { echo "FAIL: no version in .claude-plugin/plugin.json"; exit 1; }
 
 for pj in .claude-plugin/plugin.json plugin.json; do
   v="$(ver_of "$pj")"; [ "$v" = "$V" ] && pass "$pj version is $V" || fail "$pj version is $v, expected $V"
@@ -23,7 +27,7 @@ if [ -d "$GASPOL_ONE" ]; then
 else
   echo "SKIP: gaspol-one not found at $GASPOL_ONE (marketplace and README assertions not run, not counted as passed)"
 fi
-top="$(grep -m1 '^## \[' CHANGELOG.md || true)"
+top="$(grep -m1 '^## \[[0-9]' CHANGELOG.md || true)"   # the newest released entry; [Unreleased] is a placeholder
 case "$top" in *"$V"*) pass "CHANGELOG top entry is $V" ;; *) fail "CHANGELOG top is '$top'" ;; esac
 grep -q '^## \[1\.35\.0\]' CHANGELOG.md && pass "CHANGELOG still carries 1.35.0" || fail "CHANGELOG lost 1.35.0"
 body="$(awk '/^## \[1\.36\.0\]/{f=1;next} /^## \[/{f=0} f' CHANGELOG.md)"
