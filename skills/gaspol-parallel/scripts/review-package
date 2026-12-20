@@ -50,7 +50,7 @@ OUT="$DIR/$(git rev-parse --short "$BASE")-$(git rev-parse --short "$HEAD").diff
 {
     echo "# review package  $BASE..$HEAD"
     echo "## commits"
-    git log --oneline "$BASE..$HEAD"
+    git log --format='%h %s%n%n%b%n---' "$BASE..$HEAD"
     echo
     echo "## stat"
     git diff --stat "$BASE..$HEAD"
