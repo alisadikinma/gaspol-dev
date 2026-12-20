@@ -64,6 +64,22 @@ Honor any pre-declared preference without asking. If the user declines, work in 
 
 ### Step 1: Create the Isolated Workspace
 
+Before creating anything, record the source HEAD:
+
+```bash
+SRC_HEAD=$(git rev-parse HEAD)
+```
+
+After creating the worktree (1a or 1b), verify it contains that commit:
+
+```bash
+git -C "$wt_path" merge-base --is-ancestor "$SRC_HEAD" HEAD
+```
+
+- Exit 0 → continue.
+- Exit 1 → the new worktree started from another base (often the remote default branch) and lacks local commits such as the plan just committed. STOP, show `git log --oneline HEAD..$SRC_HEAD` (from the source checkout), and ask with AskUserQuestion: `[Rebase worktree ke HEAD lokal]` / `[Pakai base worktree apa adanya]`.
+- Any other exit → STOP and report it. Never treat it as a pass.
+
 Try these two mechanisms **in order**.
 
 #### 1a. Native Worktree Tool (PREFERRED)
@@ -84,8 +100,10 @@ Only proceed to 1b if no native tool is available.
 **Safety verification (project-local only) — BLOCKING:** the worktree directory MUST be gitignored before creation, or its contents leak into the repo:
 
 ```bash
-git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
+git check-ignore -q "$LOCATION"
 ```
+
+Check only the directory you chose (`$LOCATION`): an OR across both names passed for `worktrees/` when only `.worktrees/` was ignored.
 
 If NOT ignored → add the directory to `.gitignore`, commit that change, then proceed. Global dirs need no verification.
 
@@ -93,10 +111,12 @@ If NOT ignored → add the directory to `.gitignore`, commit that change, then p
 
 ```bash
 project=$(basename "$(git rev-parse --show-toplevel)")
-# project-local: path="$LOCATION/$BRANCH_NAME"   |   global: path="~/.config/gaspol/worktrees/$project/$BRANCH_NAME"
-git worktree add "$path" -b "$BRANCH_NAME"
-cd "$path"
+# project-local: wt_path="${LOCATION}/$BRANCH_NAME"   |   global: wt_path="~/.config/gaspol/worktrees/$project/$BRANCH_NAME"
+git worktree add "$wt_path" -b "$BRANCH_NAME"
+cd "$wt_path"
 ```
+
+Name the variable `wt_path`, never `path`: in zsh `path` is tied to `PATH`, so assigning it breaks `git` lookup.
 
 **Sandbox fallback:** if `git worktree add` fails with a permission/sandbox error, tell the user the sandbox blocked worktree creation and you are working in the current directory instead; then run setup and baseline in place.
 
@@ -156,6 +176,7 @@ Once the worktree is live, IDS-1's naming conventions apply inside it exactly as
 | Directory not gitignored | Add to `.gitignore` + commit, THEN create |
 | Permission/sandbox error on create | Work in place, tell the user |
 | Baseline tests fail | Report + AskUserQuestion before proceeding |
+| Plan spans several repos | One worktree per repo, same branch name in each |
 
 ---
 
