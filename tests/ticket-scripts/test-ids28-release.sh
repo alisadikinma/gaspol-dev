@@ -12,9 +12,11 @@ no()  { case "$(flat "$1")" in *"$2"*) echo "FAIL: $1 still says: $2"; F=$((F+1)
 has CHANGELOG.md "## [1.37.0]"
 has CHANGELOG.md "obra/superpowers v7.1.0 (MIT)"
 has CHANGELOG.md "receiving-code-review"
-has .claude-plugin/plugin.json '"version": "1.37.0"'
-has plugin.json '"version": "1.37.0"'
-has CLAUDE.md "**Version:** 1.37.0"
+# versions must agree across the three surfaces this repo owns (pinning one number breaks every bump)
+V=$(sed -n 's/.*"version": "\([0-9.]*\)".*/\1/p' .claude-plugin/plugin.json | head -1)
+has plugin.json "\"version\": \"$V\""
+has CLAUDE.md "**Version:** $V"
+has CHANGELOG.md "## [$V]"
 has CLAUDE.md "skills/gaspol-parallel/task-reviewer-prompt.md"
 has CLAUDE.md "skills/gaspol-finish/references/worktree-cleanup.md"
 # file-table rows only: the IDS-20 history further down names the old prompt on purpose

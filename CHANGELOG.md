@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.37.1] - 2026-12-20
+
+### Fixed
+- `gaspol-finish` worktree cleanup: the gitignored-session-file check now passes
+  `--untracked-files=all`. Without it git collapsed the directory to `!! .gaspol/`, which named no
+  file and also fired for the ledger and budget. Found the first time the check ran, on IDS-28's
+  own worktree.
+
 ## [1.37.0] - 2026-12-20
 
 ### Added — selective adoption from obra/superpowers v7.1.0 (MIT), IDS-28

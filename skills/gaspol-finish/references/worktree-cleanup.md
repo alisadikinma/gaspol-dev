@@ -16,8 +16,11 @@ git cherry origin/<target> $H | grep -c '^+'        # 0 = every commit is in tar
                                                     # cherry-picked ones included
 git -C <wt> status --porcelain | wc -l              # 0 = nothing uncommitted
 lsof -d cwd 2>/dev/null | grep -F "<wt>"            # empty = no process runs inside
-git -C <wt> status --porcelain --ignored -- .gaspol/brainstorm .gaspol/tasks | grep '^!!'   # empty = no unsaved session files
+git -C <wt> status --porcelain --ignored --untracked-files=all -- .gaspol/brainstorm .gaspol/tasks | grep '^!!'   # empty = no unsaved session files
 ```
+
+`--untracked-files=all` is required: without it git collapses a fully ignored directory to one line, `!! .gaspol/`, which names no file and also fires for the ledger and budget files that are not at risk.
+
 
 `git status --porcelain` does not show gitignored files, so a brainstorm
 session or task briefs would be erased silently. No `.gaspol/` dir at all:

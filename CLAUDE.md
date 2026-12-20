@@ -1945,5 +1945,5 @@ Last ticket: IDS-28
 
 ---
 
-**Version:** 1.37.0
+**Version:** 1.37.1
 **Last Updated:** December 2026
