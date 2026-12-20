@@ -339,33 +339,10 @@ skills/gaspol-execute/scripts/scan-active-ledgers .gaspol/progress
 
 ## Remove the Worktree once its work has landed
 
-Runs every time a ticket branch's commits reach an integration branch: `main`,
-a staging branch, or whatever branch the project ships through. That includes
-a push or cherry-pick done outside this skill. Worktrees left behind pile up
-(dozens of finished ones, each with its own `node_modules`), and nobody can
-tell later which ones are safe to delete.
-
-Copy the ledger out first (see gaspol-worktree). Then, per worktree, all three
-must hold:
-
-```bash
-git fetch origin <target> -q
-H=$(git -C <wt> rev-parse HEAD)
-git cherry origin/<target> $H | grep -c '^+'        # 0 = every commit is in target,
-                                                    # cherry-picked ones included
-git -C <wt> status --porcelain | wc -l              # 0 = nothing uncommitted
-lsof -d cwd 2>/dev/null | grep -F "<wt>"            # empty = no process runs inside
-```
-
-All three clean -> `git worktree remove <wt>` then `git worktree prune`.
-Keep the branch; removing the folder is the cleanup, deleting refs is not
-asked for. Any check fails -> leave that worktree, report it with the reason
-(N commits not in target / N uncommitted files / process running). Never
-`--force`.
-
-When finishing one ticket, also run the same check over `git worktree list`
-and report the other worktrees that are now safe to remove. Remove them only
-if the user agrees.
+Runs every time a ticket branch's commits reach an integration branch, including a push or
+cherry-pick done outside this skill. Every check clean -> `git worktree remove <wt>` then
+`git worktree prune`; keep the branch. Any check fails -> keep the worktree and ask. Never
+`--force`. Read `references/worktree-cleanup.md` when removing a worktree: the four checks and the unsaved-files question.
 
 ## Post-Finish Summary
 
