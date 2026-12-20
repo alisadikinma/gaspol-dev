@@ -2,7 +2,7 @@
 # Release metadata agrees everywhere a reader looks, for WHATEVER version .claude-plugin/plugin.json
 # says (IDS-29). It used to pin one number and be replaced each release; hotfix releases skipped the
 # replacement, so it stayed red from 1.36.1 to 1.37.3 while the README drifted unnoticed.
-# History (was test-release-1-36-0.sh): release metadata for v1.36.0 (the chain that ends: gate-budget, fix-loop, stop-done-gate; IDS-27) agrees everywhere a reader looks, and CLAUDE.md registers every new file and states what
+# History (was test-release-metadata.sh): release metadata for v1.36.0 (the chain that ends: gate-budget, fix-loop, stop-done-gate; IDS-27) agrees everywhere a reader looks, and CLAUDE.md registers every new file and states what
 # the release does NOT close. Supersedes test-release-1-35-0.sh (a version pin is replaced, not stacked).
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -53,9 +53,21 @@ for needle in 'skills/gaspol-qa/SKILL.md' 'agents/senior-qa.md' 'skills/_shared/
 done
 grep -qF '| QA business flow / UX review of the running app | `gaspol-qa` |' CLAUDE.md && pass "CLAUDE.md routing row gaspol-qa" || fail "CLAUDE.md routing row gaspol-qa"
 
-# Public-plugin gate: the new generic surfaces name no project, client or private path.
-if grep -rniE "irn|indusia|alisadikin|/Users/|batam|wib|plane" skills/gaspol-qa skills/_shared/senior-qa.md skills/_shared/domain-file.md skills/_shared/domain-specs.md skills/_shared/domain-spec-writer-prompt.md agents/senior-qa.md >/dev/null; then
-  fail "public-plugin gate: a Senior QA file names a project, path, zone or private rule"
-else pass "public-plugin gate clean"; fi
-[ "$FAILED" -gt 0 ] && { echo "test-release-1-36-0: $FAILED failed"; exit 1; }
-echo "test-release-1-36-0: ALL PASS"
+# Public-plugin gate: the Senior QA surfaces name no project, client or private path.
+# The private names are NOT spelled here: a public test that lists them leaks them
+# itself. They come from a file outside the repo, one term per line, named by
+# GASPOL_PRIVATE_TERMS_FILE. The generic patterns (a home-directory path, the zone
+# label, the tracker name) stay inline because they name nobody.
+QA_SURFACES="skills/gaspol-qa skills/_shared/senior-qa.md skills/_shared/domain-file.md skills/_shared/domain-specs.md skills/_shared/domain-spec-writer-prompt.md agents/senior-qa.md"
+if grep -rniE '/(Users|home)/[^/ ]+/|\bwib\b|\bplane\b' $QA_SURFACES >/dev/null; then
+  fail "public-plugin gate: a Senior QA file names a home path, zone or tracker"
+else pass "public-plugin gate: generic patterns clean"; fi
+if [ -z "${GASPOL_PRIVATE_TERMS_FILE:-}" ]; then
+  echo "  note: private-name gate not run — GASPOL_PRIVATE_TERMS_FILE unset"
+elif [ ! -r "$GASPOL_PRIVATE_TERMS_FILE" ]; then
+  fail "private-name gate: GASPOL_PRIVATE_TERMS_FILE set but unreadable: $GASPOL_PRIVATE_TERMS_FILE"
+elif grep -v '^[[:space:]]*$' "$GASPOL_PRIVATE_TERMS_FILE" | grep -rniFf - $QA_SURFACES >/dev/null; then
+  fail "private-name gate: a Senior QA file names a private term"
+else pass "private-name gate clean"; fi
+[ "$FAILED" -gt 0 ] && { echo "test-release-metadata: $FAILED failed"; exit 1; }
+echo "test-release-metadata: ALL PASS"
