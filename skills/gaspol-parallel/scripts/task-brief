@@ -90,12 +90,12 @@ RAW="$(awk -v want="$N" "$FENCE_FN"'
         }
         if (fc != "") {
             if (line ~ /^### Phase /) hid_phase = 1
-            if (inblock && (line ~ /^### / || line ~ /^---[[:space:]]*$/)) hid_end = 1
+            if (inblock && (line ~ /^### / || line ~ /^## / || line ~ /^---[[:space:]]*$/)) hid_end = 1
             if (inblock) print
             next
         }
         if (line ~ /^### Phase /) { seen++; if (seen == want) { inblock = 1; print; next } }
-        if (inblock && (line ~ /^### / || line ~ /^---[[:space:]]*$/)) { inblock = 0; next }
+        if (inblock && (line ~ /^### / || line ~ /^## / || line ~ /^---[[:space:]]*$/)) { inblock = 0; next }
         if (inblock) print
     }
     END {
@@ -144,6 +144,21 @@ HEADER_BLOCK="$(awk "$FENCE_FN"'
     inblock { exit }
 ' "$PLAN")"
 
+# IDS-28: the plan's `## Goal` section (heading line to the next `## ` heading) is
+# written once and gives every phase its purpose. Same fence rule and CR strip as
+# HEADER_BLOCK: a `## Goal` quoted inside a code fence is not the plan's Goal. A plan
+# without the section yields nothing, and the brief is exactly what it was before.
+GOAL_BLOCK="$(awk "$FENCE_FN"'
+    BEGIN { strip = "[ \t" sprintf("%c", 13) "]+$" }
+    { line = $0; sub(strip, "", line); fence_step(line, NR) }
+    delim { if (inblock) print line; next }
+    fc != "" { if (inblock) print line; next }
+    !inblock && line == "## Goal" { inblock = 1; next }
+    inblock && (line ~ /^## / || line ~ /^### /) { exit }
+    inblock && line == "" && !started { next }
+    inblock { started = 1; print line }
+' "$PLAN")"
+
 PLAN_DIR="$(cd "$(dirname "$PLAN")" && pwd)"
 ROOT="$(git -C "$PLAN_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$PLAN_DIR")"
 
@@ -163,6 +178,12 @@ OUT="$DIR/task-$N-brief.md"
     echo "---"
     echo
     echo "$BLOCK"
+    if [ -n "$GOAL_BLOCK" ]; then
+        echo
+        echo "## Plan goal (from the plan)"
+        echo
+        echo "$GOAL_BLOCK"
+    fi
     if [ -n "$HEADER_BLOCK" ]; then
         echo
         echo "## Verification commands (from the plan header)"
