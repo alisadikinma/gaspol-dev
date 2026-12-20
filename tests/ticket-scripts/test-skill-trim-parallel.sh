@@ -79,7 +79,7 @@ GATES=(
   'anti-placeholder-trace|**Trace every data source**'
   'red-flags-table|| Proceeding with unfixed Critical/Important issues |'
   'red-flag-worktree|Dispatching parallel implementation subagents WITHOUT worktree isolation'
-  'red-flag-skip-spec|| Skipping spec review | "It looks done"'
+  'red-flag-skip-spec|| Skipping task review (or its spec pass) | "It looks done"'
   'ledger-tick-gate|tick-then-append gate, BLOCKING'
   'ledger-no-next-task|no next task until both steps are written, never batched at the end'
   'checkpoint-ask|use the **AskUserQuestion** tool:'

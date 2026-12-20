@@ -226,7 +226,7 @@ For every component/function the implementer creates:
 | Red Flag | Why It's Dangerous |
 |----------|-------------------|
 | Starting on main/master without user consent | Pollutes the main branch with incomplete work |
-| Skipping spec review | "It looks done" is not the same as "it meets requirements" |
+| Skipping task review (or its spec pass) | "It looks done" is not the same as "it meets requirements" |
 | Proceeding with unfixed Critical/Important issues | Technical debt compounds; fix now or pay 10x later |
 | Dispatching parallel implementation subagents WITHOUT worktree isolation | Race conditions, merge conflicts, context drift — invoke gaspol-worktree (Phase 0) first |
 | Pausing to ask "should I continue?" between tasks | Breaks continuous execution — only stop on the bounded always-pause conditions |

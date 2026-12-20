@@ -40,6 +40,6 @@ This skill works with:
 - **gaspol-plan**: Provides the implementation plan with task breakdown (mode: plan-phases)
 - **gaspol-debug**: Identifies independent failure domains to dispatch (mode: independent-domains)
 - **gaspol-tdd**: Each dispatched agent follows TDD independently
-- **gaspol-review**: Provides the code-reviewer template for quality review
+- **gaspol-review**: Provides the code-reviewer agent for the one task review (Step 5)
 - **plan-verifier** agent: Not run here; `gaspol-finish` owns it
 - **gaspol-finish**: Finalizes the work after all tasks complete

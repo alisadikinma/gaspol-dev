@@ -43,4 +43,12 @@ for old in spec-reviewer-prompt.md code-quality-reviewer-prompt.md; do
   if [ -e "$P/$old" ]; then echo "FAIL: $P/$old still exists"; F=$((F+1)); else echo "PASS: $P/$old deleted"; fi
 done
 
+# Review round 1 (Opus, Important): no surface may describe a second per-task review stage.
+no skills/gaspol-review/SKILL.md "quality review stage"
+no skills/gaspol-review/SKILL.md "Reviewing before spec review passes"
+no skills/gaspol-parallel/references/modes.md "template for quality review"
+no skills/gaspol-parallel/references/task-tracking.md "Re-run spec review"
+no skills/gaspol-parallel/implementer-prompt.md "cause the spec review to fail"
+has skills/gaspol-parallel/SKILL.md "Skipping task review (or its spec pass)"
+
 [ "$F" -eq 0 ] && echo "ALL PASS" || { echo "$F FAIL"; exit 1; }
