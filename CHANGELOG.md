@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.37.2] - 2026-12-20
+
+### Changed
+- `gaspol-plan`: repo gates cover a file that grows, not only a new one. A phase that grows a
+  file near a size ceiling checks its headroom first, so the plan does not need rewriting
+  mid-run.
+- `gaspol-auto` pre-flight 3: a red baseline no longer just refuses to start. The owner rules
+  first (record as pre-existing red / fix first / abort); recorded reds go in the ledger's
+  `## Pre-flight` by name, and a phase is green when it turns no passing test red.
+
 ## [1.37.1] - 2026-12-20
 
 ### Fixed

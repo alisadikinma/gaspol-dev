@@ -66,10 +66,13 @@ Before ANY phase executes:
 
 2b. **Branch guard (BLOCKING):** run `git branch --show-current`. Output `main` or `master` → create and switch to a ticket branch (`git switch -c <ticket-lowercase>-<kebab-topic>`) or a worktree via `gaspol-worktree` before Phase A. Never commit a plan's work to main or master unless the user said so when handing over the plan; that permission is written in the ledger under `## Keputusan saat jalan`. Empty output (detached HEAD) → STOP and ask with AskUserQuestion. The branch name already exists → STOP and ask: switch to it or pick a new name.
 
-3. **Test baseline** — Run existing test suite. Must pass.
+3. **Test baseline** — Run existing test suite. Must pass, or the owner rules on the red tests
+   first: AskUserQuestion `[Record as pre-existing red]` / `[Fix first]` / `[Abort]`. Recorded
+   reds go in the ledger `## Pre-flight` by name; a phase is then green when it turns no passing
+   test red. Never decide this yourself.
    ```bash
    <project test command from CLAUDE.md>
-   # If failures, autonomous mode refuses to start
+   # If failures and no owner ruling, autonomous mode refuses to start
    ```
 
 4. **Plan TDD gate** — Verify every phase in plan has "Write failing test..." as step 1 (same check gaspol-execute enforces).

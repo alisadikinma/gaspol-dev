@@ -24,9 +24,9 @@ For each phase, before you write it, walk the ladder from `skills/_shared/comple
 Every phase carries the answers as steps. A rung that genuinely does not apply is written down as **not applicable, with the reason** — never left blank.
 
 **Repo gates go in the phase that triggers them.** Before writing phases, list the project's
-own checks that fire on a NEW file — a registry or index that must name every tool, a docs table
-generated from code, a coverage gate refusing an unused module. Any phase that creates such a file
-also registers it, in the same phase.
+own checks that fire on a new or growing file — a tool registry, a generated docs table, a
+size ceiling. A phase creating such a file also registers it, in the same phase. One growing
+a file near its ceiling checks headroom first.
 
 **Reuse, not volume:** prefer stdlib → native platform feature → already-installed dependency over new code, and plan no interface with one implementation. Reuse cuts cleverness, never coverage.
 
