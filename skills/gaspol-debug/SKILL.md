@@ -24,6 +24,19 @@ This means:
 
 ### Phase 1: Root Cause Investigation
 
+#### Defect Gate (BLOCKING — before the Batch Gate)
+
+```
+No defect, no debugging. A new requirement is not a bug.
+```
+
+Read the report (ticket, latest comments) and name the defect: what the code does
+today vs. what it was already meant to do. If the report only states a NEW standard
+or behaviour (no failing step, no error, no regression against an agreed spec), it
+is an enhancement. Say so, then ask via **AskUserQuestion** whether to route it to
+`gaspol-brainstorm`. Never mint a bug ledger or write a regression test for it.
+A report mixing both: debug the defects, route the rest.
+
 #### Batch Gate (BLOCKING — when more than one defect is reported)
 
 ```
