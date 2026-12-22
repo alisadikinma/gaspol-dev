@@ -14,6 +14,14 @@
 - `test-gaspol-qa.sh`, `test-senior-qa.sh`: pins follow the v1.36.2 Claude in Chrome fallback; the
   ask-once-before-`browser_navigate` rule is still pinned, now under "Neither is available".
 
+## [1.37.4] - 2026-12-23
+
+### Added
+- `gaspol-debug` Defect Gate at the start of Phase 1. A report that only states a new standard or
+  behaviour (no failing step, no error, no regression against an agreed spec) is named an
+  enhancement and offered to `gaspol-brainstorm` through AskUserQuestion; no bug ledger or regression
+  test is written for it. A mixed report: defects are debugged, the rest is routed.
+
 ## [1.37.3] - 2026-12-20
 
 ### Removed

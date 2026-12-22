@@ -4,7 +4,7 @@
 
 ![gaspol-dev — the seven-stage chain: brainstorm, plan, execute, verify, review, finish, learn. Verify, review, and finish are blocking gates.](assets/image/gaspol-dev-hero.png)
 
-[![Version](https://img.shields.io/badge/version-1.37.3-blue)](https://github.com/alisadikinma/gaspol-dev) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Skills](https://img.shields.io/badge/skills-17-orange)](#the-17-skills-organized-by-workflow) [![Agents](https://img.shields.io/badge/agents-4-orange)](#agents) [![Tests](https://img.shields.io/badge/deterministic%20tests-76-brightgreen)](#testing)
+[![Version](https://img.shields.io/badge/version-1.37.4-blue)](https://github.com/alisadikinma/gaspol-dev) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Skills](https://img.shields.io/badge/skills-17-orange)](#the-17-skills-organized-by-workflow) [![Agents](https://img.shields.io/badge/agents-4-orange)](#agents) [![Tests](https://img.shields.io/badge/deterministic%20tests-76-brightgreen)](#testing)
 
 ---
 
@@ -432,7 +432,8 @@ Full rules: [`skills/gaspol-verify/rules/anti-ai-slop.md`](skills/gaspol-verify/
 
 | Version | What landed |
 |---|---|
-| **1.37.3** (current) | **Release metadata kept honest** — the release test reads the version from `plugin.json` instead of pinning one number, so a hotfix can no longer leave the README behind; the unused `spec-reviewer` agent is gone (4 agents); `gaspol-plan` checks a file's size headroom before growing it, and `gaspol-auto` lets the owner rule on a red baseline. |
+| **1.37.4** (current) | **Debug only debugs defects** — `gaspol-debug` opens with a Defect Gate: a report that only states a new standard or behaviour (no failing step, no error) is named an enhancement and offered to `gaspol-brainstorm` instead of getting a bug ledger and a regression test. |
+| **1.37.3** | **Release metadata kept honest** — the release test reads the version from `plugin.json` instead of pinning one number, so a hotfix can no longer leave the README behind; the unused `spec-reviewer` agent is gone (4 agents); `gaspol-plan` checks a file's size headroom before growing it, and `gaspol-auto` lets the owner rule on a red baseline. |
 | **1.37.0** | **Superpowers v7.1.0 adoption** — branch guard before Phase A, worktrees verified to hold local commits, gitignored session files block worktree removal, deferred findings go into the PR body, task briefs carry the plan goal, reviewers get full commit messages, and `gaspol-parallel` runs one task review per task. |
 | 1.36.2–1.36.3 | `gaspol-qa` and the Live App Check fall back to Claude in Chrome when the Playwright MCP is not attached; a worktree is removed once its commits reach the integration branch. |
 | **1.36.1** | **Own work only** — the Stop hook asks for a ledger only after this session's own commit, not another session's merge; `gaspol-debug` no longer ships one stack's layer map; `gaspol-sync-docs` keeps CLAUDE.md under 15 KB |
